@@ -7,24 +7,18 @@ import { useFirestore } from '@/firebase/index';
 import { errorEmitter } from '../error-emitter';
 import { FirestorePermissionError } from '../errors';
 
-export function useDoc<T>(ref: DocumentReference<DocumentData> | string | null) {
+export function useDoc<T>(docRef: DocumentReference<DocumentData> | null) {
   const { firestore } = useFirestore();
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    if (!firestore || !ref) {
+    if (!firestore || !docRef) {
+        setData(null);
         setLoading(false);
         return;
     };
-
-    let docRef;
-    if (typeof ref === 'string') {
-        docRef = doc(firestore, ref);
-    } else {
-        docRef = ref;
-    }
 
     const unsubscribe = onSnapshot(docRef, (docSnap) => {
       if (docSnap.exists()) {
@@ -37,14 +31,14 @@ export function useDoc<T>(ref: DocumentReference<DocumentData> | string | null) 
       setError(err);
       setLoading(false);
       const permissionError = new FirestorePermissionError({
-          path: typeof ref === 'string' ? ref : ref.path,
+          path: docRef.path,
           operation: 'get',
       });
       errorEmitter.emit('permission-error', permissionError);
     });
 
     return () => unsubscribe();
-  }, [ref, firestore]);
+  }, [docRef, firestore]);
 
   return { data, loading, error };
 }

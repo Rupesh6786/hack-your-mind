@@ -22,7 +22,7 @@ interface QuizResult {
 export default function ProfilePage() {
   const router = useRouter();
   const user = useUser();
-  const { auth, firestore } = useAuth();
+  const { firestore } = useAuth(); // Changed from useFirestore to useAuth to get firestore
 
   const quizResultsQuery = useMemo(() => {
     if (!user || !firestore) return null;
@@ -77,7 +77,7 @@ export default function ProfilePage() {
           });
       }
   }, [user, firestore, quizResults, stats]);
-
+  const { auth } = useAuth();
   const handleLogout = async () => {
     if (!auth) return;
     await signOut(auth);
