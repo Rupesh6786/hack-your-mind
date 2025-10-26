@@ -37,7 +37,7 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       await signInWithEmailAndPassword(auth, data.email, data.password);
-      router.push('/profile');
+      router.push('/');
     } catch (error: any) {
         if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
             setErrorMessage('Invalid email or password. Please try again.');
@@ -55,8 +55,8 @@ export default function LoginPage() {
       <div className="flex justify-center items-center min-h-[calc(100vh-12rem)]">
         <Card className="w-full max-w-md shadow-2xl">
           <CardHeader className="text-center">
-            <CardTitle className="text-3xl font-bold">Welcome Back</CardTitle>
-            <CardDescription>Log in to continue your journey</CardDescription>
+            <CardTitle className="text-3xl font-bold">Welcome</CardTitle>
+            <CardDescription>Log in to start the challenge</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>

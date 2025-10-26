@@ -20,10 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase/index';
-import { useEffect, useState } from 'react';
 
 const quizSetupSchema = z.object({
   category: z.enum(['Programming', 'General Knowledge'], {
@@ -41,16 +39,6 @@ const quizSetupSchema = z.object({
 
 export function QuizSetupForm() {
   const router = useRouter();
-  const user = useUser();
-  const [isAuthLoading, setIsAuthLoading] = useState(true);
-
-  useEffect(() => {
-    // user will be `undefined` on first render, then `null` or a `User` object.
-    // We are done loading once it's not `undefined` anymore.
-    if (user !== undefined) {
-      setIsAuthLoading(false);
-    }
-  }, [user]);
 
   const form = useForm<z.infer<typeof quizSetupSchema>>({
     resolver: zodResolver(quizSetupSchema),
@@ -67,23 +55,15 @@ export function QuizSetupForm() {
   const category = form.watch('category');
 
   function onSubmit(data: z.infer<typeof quizSetupSchema>) {
-    // This check is now robust. It only redirects if auth has loaded AND there is no user.
-    if (!isAuthLoading && !user) {
-      router.push('/login');
-      return;
+    const params = new URLSearchParams();
+    params.set('category', data.category);
+    params.set('difficulty', data.difficulty);
+    params.set('type', data.type);
+    params.set('limit', data.limit);
+    if (data.category === 'Programming' && data.language) {
+      params.set('language', data.language);
     }
-    
-    if (user) {
-      const params = new URLSearchParams();
-      params.set('category', data.category);
-      params.set('difficulty', data.difficulty);
-      params.set('type', data.type);
-      params.set('limit', data.limit);
-      if (data.category === 'Programming' && data.language) {
-        params.set('language', data.language);
-      }
-      router.push(`/quiz?${params.toString()}`);
-    }
+    router.push(`/quiz?${params.toString()}`);
   }
 
   return (
@@ -259,14 +239,8 @@ export function QuizSetupForm() {
             )}
           />
         </div>
-        <Button type="submit" className="w-full text-lg py-6" size="lg" disabled={isAuthLoading}>
-          {isAuthLoading ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <>
-              Start Quiz <ArrowRight className="ml-2" />
-            </>
-          )}
+        <Button type="submit" className="w-full text-lg py-6" size="lg">
+          Start Quiz <ArrowRight className="ml-2" />
         </Button>
       </form>
     </Form>
