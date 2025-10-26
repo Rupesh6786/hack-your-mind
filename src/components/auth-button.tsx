@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth, useUser } from '@/firebase/index';
 import { signOut } from 'firebase/auth';
 import { LogIn, LogOut, User, UserPlus } from 'lucide-react';
 import Link from 'next/link';

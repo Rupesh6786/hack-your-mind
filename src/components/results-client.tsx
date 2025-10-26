@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Button } from '@/components/ui/button';
 import { Award, BarChart, Check, Clock, RotateCcw } from 'lucide-react';
 import { ScoreChart } from './score-chart';
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase/index';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useEffect } from 'react';
 
@@ -78,8 +78,7 @@ export function ResultsClient() {
               <p className="text-2xl font-bold flex items-center justify-center gap-2"><Check className="text-green-500" /> {score}/{total}</p>
             </div>
              <div className="bg-card-foreground/5 dark:bg-card-foreground/10 p-4 rounded-lg">
-              <p className="text-sm text-muted-foreground">Accuracy</p>
-              <p className="text-2xl font-bold flex items-center justify-center gap-2"><BarChart className="text-primary" /> {accuracy.toFixed(0)}%</p>
+              <p className="text-sm text-muted-foreground">Accuracy</p>              <p className="text-2xl font-bold flex items-center justify-center gap-2"><BarChart className="text-primary" /> {accuracy.toFixed(0)}%</p>
             </div>
             <div className="bg-card-foreground/5 dark:bg-card-foreground/10 p-4 rounded-lg">
               <p className="text-sm text-muted-foreground">Time Taken</p>
