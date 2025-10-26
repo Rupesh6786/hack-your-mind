@@ -3,7 +3,8 @@
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { generateQuiz } from '@/ai/quiz-flow';
-import type { Question, Category, Difficulty } from '@/lib/types';
+import type { QuizQuestion } from '@/ai/quiz-flow-schemas';
+import type { Category, Difficulty } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -13,6 +14,7 @@ import { useUser } from '@/firebase/index';
 
 // Fisher-Yates shuffle algorithm
 const shuffleArray = <T>(array: T[]): T[] => {
+  if (!array) return [];
   const newArray = [...array];
   for (let i = newArray.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -26,7 +28,7 @@ export function QuizClient() {
   const searchParams = useSearchParams();
   const user = useUser();
 
-  const [quizQuestions, setQuizQuestions] = useState<Question[]>([]);
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [score, setScore] = useState(0);
@@ -61,8 +63,8 @@ export function QuizClient() {
             const questionsWithOptionsShuffled = generatedQuestions.map(q => ({
                 ...q,
                 options: shuffleArray(q.options)
-            })) as Question[]
-            setQuizQuestions(questionsWithOptionsShuffled);
+            })) as QuizQuestion[]
+            setQuizQuestions(shuffleArray(questionsWithOptionsShuffled));
         } else {
             setError("We couldn't generate any questions for the selected criteria.");
         }

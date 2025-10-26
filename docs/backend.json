@@ -69,6 +69,21 @@
         }
       },
       "required": ["score", "total", "accuracy", "category", "difficulty", "createdAt"]
+    },
+    "QuizQuestion": {
+      "title": "Quiz Question",
+      "description": "A single quiz question with its options and correct answer.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string" },
+        "options": { "type": "array", "items": { "type": "string" } },
+        "correctAnswer": { "type": "string" },
+        "category": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "language": { "type": "string" },
+        "checksum": { "type": "string", "description": "MD5 hash of the question text to prevent duplicates." }
+      },
+      "required": ["question", "options", "correctAnswer", "category", "difficulty", "checksum"]
     }
   },
   "auth": {
@@ -86,6 +101,12 @@
             "$ref": "#/entities/QuizResult"
         },
         "description": "A subcollection storing the quiz results for a specific user."
+    },
+    "/questions/{questionId}": {
+      "schema": {
+        "$ref": "#/entities/QuizQuestion"
+      },
+      "description": "A collection of all generated quiz questions to create a reusable question bank."
     }
   }
 }

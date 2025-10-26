@@ -1,23 +1,21 @@
 /**
- * @fileoverview Firestore Security Rules for the Quiz Application.
+ * @fileoverview Firestore Security Rules for Quiz Application
  *
  * Core Philosophy:
  * This ruleset enforces a strict user-ownership model for user profiles and quiz results.
- * Only authenticated users can create content, and they can only access or modify their own data.
- * The leaderboard is publicly readable, but only authenticated users can post scores.
+ * Each user can only read and write their own profile data and quiz results.
  *
  * Data Structure:
- * - /users/{userId}: Stores user profile data, with 'userId' matching the Firebase Auth UID.
- * - /users/{userId}/quizResults/{resultId}: Stores individual quiz results for a given user. 'userId' must match the parent user's ID.
- * - /leaderboard/{entryId}: Stores leaderboard entries.
+ * - `/users/{userId}`: Stores public user profile information.  The `userId` must match the authenticated user's UID.
+ * - `/users/{userId}/quizResults/{resultId}`: Stores quiz results for a specific user.  The `userId` must match the authenticated user's UID.
  *
  * Key Security Decisions:
- * - Users can only read and write their own profile data and quiz results.
- * - User listing is disabled for privacy.
- * - Leaderboard is publicly readable but write-protected to authenticated users.
+ * - Users can only read their own profile data.
+ * - Users can only create, update, and delete their own quiz results.
+ * - Data validation is relaxed in this prototyping phase except for enforcing the correct userId in the path.
  *
  * Denormalization for Authorization:
- * The `uid` field is denormalized within the `/users/{userId}` document to enforce ownership.
+ *  The user ID is embedded in the document path (`/users/{userId}`) to simplify authorization checks.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -27,80 +25,76 @@ service cloud.firestore {
      * @description Controls access to user profile documents.
      * @path /users/{userId}
      * @allow (get) Authenticated user can read their own profile.
-     * @allow (create) Authenticated user can create their own profile if the userId matches their auth.uid.
-     * @allow (update) Authenticated user can update their own profile if the userId matches their auth.uid.
-     * @allow (delete) Authenticated user can delete their own profile if the userId matches their auth.uid.
+     *   Example: auth.uid = "user123", userId = "user123"
+     * @allow (create) Authenticated user can create their own profile.
+     *   Example: auth.uid = "user123", userId = "user123"
+     * @allow (update) Authenticated user can update their own profile.
+     *   Example: auth.uid = "user123", userId = "user123"
+     * @allow (delete) Authenticated user can delete their own profile.
+     *   Example: auth.uid = "user123", userId = "user123"
      * @deny (get) Authenticated user cannot read another user's profile.
-     * @deny (create) An unauthenticated user cannot create a profile.
-     * @deny (list) No one can list all users.
-     * @principle Enforces user-ownership; users can only access their own profile data.
+     *   Example: auth.uid = "user456", userId = "user123"
+     * @deny (create) Authenticated user cannot create a profile with a mismatched ID.
+     *   Example: auth.uid = "user456", userId = "user123"
+     * @principle Enforces user-ownership for profile data.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
+      allow get: if isSignedIn() && isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && request.resource.data.uid == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
-      allow delete: if isExistingOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.uid == userId;
+      allow update: if isSignedIn() && isOwner(userId) && resource.data.uid == userId;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to quiz result documents within a user's profile.
+     * @description Controls access to quiz result documents for a specific user.
      * @path /users/{userId}/quizResults/{resultId}
-     * @allow (get) Authenticated user can read their own quiz results.
-     * @allow (create) Authenticated user can create quiz results under their own profile.
+     * @allow (create) Authenticated user can create their own quiz results.
+     *   Example: auth.uid = "user123", userId = "user123"
      * @allow (update) Authenticated user can update their own quiz results.
+     *   Example: auth.uid = "user123", userId = "user123"
      * @allow (delete) Authenticated user can delete their own quiz results.
-     * @allow (list) Authenticated user can list their own quiz results.
+     *   Example: auth.uid = "user123", userId = "user123"
+     * @deny (create) Authenticated user cannot create quiz results for another user.
+     *   Example: auth.uid = "user456", userId = "user123"
      * @deny (get) Authenticated user cannot read another user's quiz results.
-     * @deny (create) An unauthenticated user cannot create quiz results.
-     * @principle Enforces user-ownership; users can only access their own quiz results.
+     *   Example: auth.uid = "user456", userId = "user123"
+     * @principle Enforces user-ownership for quiz result data.
      */
     match /users/{userId}/quizResults/{resultId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
 
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
+    // --- Helper Functions ---
 
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+    /**
+     * @description Checks if the user is signed in.
+     * @return {bool} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
     }
 
     /**
-     * @description Controls access to leaderboard entries.
-     * @path /leaderboard/{entryId}
-     * @allow (get, list) Anyone can read leaderboard entries.
-     * @allow (create, update, delete) Only authenticated users can create, update, or delete leaderboard entries.
-     * @deny (create, update, delete) An unauthenticated user cannot create leaderboard entries.
-     * @principle Allows public read access to the leaderboard while restricting write access to authenticated users.
+     * @description Checks if the authenticated user is the owner of the resource.
+     * @param {string} userId The user ID to compare against the authenticated user's ID.
+     * @return {bool} True if the user is the owner, false otherwise.
      */
-    match /leaderboard/{entryId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-      allow get, list: if true;
-      allow create, update, delete: if isSignedIn();
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner of an *existing* resource.
+     * @param {string} userId The user ID to compare against the authenticated user's ID.
+     * @return {bool} True if the user is the owner and the resource exists, false otherwise.
+     */
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
     }
   }
 }

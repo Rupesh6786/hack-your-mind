@@ -3,14 +3,96 @@
  * @fileOverview A quiz generation AI flow.
  *
  * - generateQuiz - A function that handles the quiz generation process.
+ * It intelligently fetches questions from a Firestore database, and only
+ * generates new ones via an AI model if needed.
  */
 
 import { ai } from '@/ai/genkit';
 import { GenerateQuizInputSchema, QuizOutputSchema, type GenerateQuizInput, type QuizQuestion } from './quiz-flow-schemas';
+import { initializeApp } from 'firebase/app';
+import { getFirestore, collection, query, where, getDocs, limit as firestoreLimit, writeBatch } from 'firebase/firestore';
+import { firebaseConfig } from '@/firebase/config';
+import { createHash } from 'crypto';
+
+// Initialize a dedicated Firestore instance for this server-side flow.
+const flowApp = initializeApp(firebaseConfig, 'quiz-flow-app');
+const db = getFirestore(flowApp);
+const questionsCollection = collection(db, 'questions');
+
+// Helper to shuffle an array
+const shuffleArray = <T>(array: T[]): T[] => {
+    const newArray = [...array];
+    for (let i = newArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+    }
+    return newArray;
+};
+
+// Helper to create a consistent hash for a question
+const createQuestionChecksum = (question: string): string => {
+    return createHash('md5').update(question.trim().toLowerCase()).digest('hex');
+}
 
 export async function generateQuiz(input: GenerateQuizInput): Promise<QuizQuestion[]> {
-  return generateQuizFlow(input);
+    let existingQuestions: QuizQuestion[] = [];
+    
+    // 1. Query Firestore for existing questions matching the criteria
+    const queryConstraints = [
+        where('category', '==', input.category),
+        where('difficulty', '==', input.difficulty),
+    ];
+    if (input.category === 'Programming' && input.language) {
+        queryConstraints.push(where('language', '==', input.language));
+    }
+
+    const q = query(questionsCollection, ...queryConstraints, firestoreLimit(input.limit * 2)); // Fetch more to allow for randomization
+    
+    try {
+        const querySnapshot = await getDocs(q);
+        querySnapshot.forEach((doc) => {
+            existingQuestions.push({ id: doc.id, ...doc.data() } as QuizQuestion);
+        });
+    } catch (e) {
+        console.error("Firestore query failed, proceeding with AI generation.", e);
+        // If the query fails (e.g., missing index), we'll just rely on AI generation.
+    }
+
+
+    const questionsNeeded = input.limit - existingQuestions.length;
+
+    let newQuestions: QuizQuestion[] = [];
+
+    // 2. If not enough questions exist, generate new ones with the AI
+    if (questionsNeeded > 0) {
+        const aiInput = { ...input, limit: questionsNeeded };
+        const generatedByAI = await generateNewQuestionsFlow(aiInput);
+
+        const batch = writeBatch(db);
+        const allQuestionChecksums = new Set(existingQuestions.map(q => createQuestionChecksum(q.question)));
+
+        generatedByAI.forEach(qData => {
+            const checksum = createQuestionChecksum(qData.question);
+            if (!allQuestionChecksums.has(checksum)) {
+                const docRef = collection(db, 'questions').doc(); // Auto-generate ID
+                batch.set(docRef, { ...qData, checksum });
+                newQuestions.push({ id: docRef.id, ...qData });
+                allQuestionChecksums.add(checksum);
+            }
+        });
+
+        if (newQuestions.length > 0) {
+           await batch.commit();
+        }
+    }
+    
+    // 3. Combine and return the final list of questions
+    const combinedQuestions = [...existingQuestions, ...newQuestions];
+
+    // 4. Shuffle the combined list and slice to the requested limit
+    return shuffleArray(combinedQuestions).slice(0, input.limit);
 }
+
 
 const prompt = ai.definePrompt({
   name: 'quizGenerationPrompt',
@@ -25,14 +107,14 @@ const prompt = ai.definePrompt({
     {{#if language}}- The programming language must be "{{language}}".{{/if}}
     - Each question must have exactly 4 options.
     - One of the options must be the correct answer.
-    - Ensure the 'id' for each question is unique.
+    - Ensure the question is unique and not a trivial variation of common questions.
     - Respond with a valid JSON array of questions matching the output schema.
   `,
 });
 
-const generateQuizFlow = ai.defineFlow(
+const generateNewQuestionsFlow = ai.defineFlow(
   {
-    name: 'generateQuizFlow',
+    name: 'generateNewQuestionsFlow',
     inputSchema: GenerateQuizInputSchema,
     outputSchema: QuizOutputSchema,
   },
@@ -41,7 +123,6 @@ const generateQuizFlow = ai.defineFlow(
     if (!output) {
       throw new Error('Failed to generate quiz questions.');
     }
-    // Ensure we return the correct number of questions, as the model might return more or less.
-    return output.slice(0, input.limit);
+    return output;
   }
 );
