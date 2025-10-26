@@ -60,15 +60,12 @@ export function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[240px]">
-                <SheetHeader className="border-b pb-4 mb-4 flex-row justify-between items-center">
+                <SheetHeader className="border-b pb-4 mb-4">
                    <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-bold">
                       <BrainCircuit className="h-7 w-7 text-primary" />
                       <span className="text-foreground">HackYourMind</span>
                     </Link>
                     <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
-                    <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)}>
-                      <X className="h-6 w-6" />
-                    </Button>
                 </SheetHeader>
                 <div className="flex flex-col h-full">
                   <nav className="flex flex-col gap-4 mb-auto">
