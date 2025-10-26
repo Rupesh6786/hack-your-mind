@@ -3,34 +3,10 @@
  * @fileOverview A quiz generation AI flow.
  *
  * - generateQuiz - A function that handles the quiz generation process.
- * - GenerateQuizInput - The input type for the generateQuiz function.
- * - QuizQuestion - The schema for a single quiz question.
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
-import type { Category, Difficulty, Language } from '@/lib/types';
-
-export const GenerateQuizInputSchema = z.object({
-  category: z.string().describe('The category of the quiz (e.g., "Programming", "General Knowledge")'),
-  difficulty: z.string().describe('The difficulty of the quiz (e.g., "Easy", "Medium", "Hard", "Complex")'),
-  language: z.string().optional().describe('The programming language for programming quizzes.'),
-  limit: z.number().describe('The number of questions to generate.'),
-});
-export type GenerateQuizInput = z.infer<typeof GenerateQuizInputSchema>;
-
-export const QuizQuestionSchema = z.object({
-  id: z.number().describe("A unique ID for the question."),
-  question: z.string().describe('The question text.'),
-  options: z.array(z.string()).describe('An array of 4 possible answers.'),
-  correctAnswer: z.string().describe('The correct answer from the options array.'),
-  category: z.string().describe('The category of the question.'),
-  difficulty: z.string().describe('The difficulty of the question.'),
-  language: z.string().optional().describe('The programming language (if applicable).'),
-});
-export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
-
-const QuizOutputSchema = z.array(QuizQuestionSchema);
+import { GenerateQuizInputSchema, QuizOutputSchema, type GenerateQuizInput, type QuizQuestion } from './quiz-flow-schemas';
 
 export async function generateQuiz(input: GenerateQuizInput): Promise<QuizQuestion[]> {
   return generateQuizFlow(input);
