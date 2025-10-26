@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { questions as allQuestions } from '@/lib/questions';
+import { generateQuiz } from '@/ai/quiz-flow';
 import type { Question, Category, Difficulty } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,56 +23,44 @@ export function QuizClient() {
   const [isAnswered, setIsAnswered] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const quizParams = useMemo(() => ({
     category: searchParams.get('category') as Category,
     difficulty: searchParams.get('difficulty') as Difficulty,
     type: searchParams.get('type'),
     limit: parseInt(searchParams.get('limit') || '5', 10),
-    language: searchParams.get('language'),
+    language: searchParams.get('language') || undefined,
   }), [searchParams]);
   
   useEffect(() => {
-    // Wait until auth state is determined
     if (user === undefined) {
       return;
     }
-    // If logged out, redirect
     if (user === null) {
       router.push('/login');
       return;
     }
 
-    // If logged in, proceed to load questions
-    setIsLoading(true);
-    const filteredQuestions = allQuestions
-      .filter((q) => {
-        const categoryMatch = q.category === quizParams.category;
-        const difficultyMatch = q.difficulty === quizParams.difficulty;
-        
-        let languageMatch = true;
-        if (quizParams.category === 'Programming' && quizParams.language) {
-          if (q.language) {
-            if (Array.isArray(q.language)) {
-              languageMatch = q.language.includes(quizParams.language as any);
-            } else {
-              languageMatch = q.language === quizParams.language;
-            }
-          } else {
-            // If the question has no specific language tag, it might be a general programming question.
-            // Depending on desired behavior, you could include or exclude it.
-            // Let's exclude for now to be specific.
-            languageMatch = false; 
-          }
+    const fetchQuestions = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const generatedQuestions = await generateQuiz(quizParams);
+        if (generatedQuestions && generatedQuestions.length > 0) {
+            setQuizQuestions(generatedQuestions as Question[]);
+        } else {
+            setError("We couldn't generate any questions for the selected criteria.");
         }
-        
-        return categoryMatch && difficultyMatch && languageMatch;
-      })
-      .sort(() => 0.5 - Math.random())
-      .slice(0, quizParams.type === 'questions' ? quizParams.limit : 100);
+      } catch (err) {
+        console.error(err);
+        setError("An error occurred while generating the quiz. Please try again.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    setQuizQuestions(filteredQuestions);
-    setIsLoading(false);
+    fetchQuestions();
 
     if (quizParams.type === 'time' && quizParams.limit && quizParams.limit !== Infinity) {
       setTimeLeft(quizParams.limit * 60);
@@ -127,18 +115,20 @@ export function QuizClient() {
 
   if (isLoading || user === undefined) {
     return (
-      <div className="flex justify-center items-center min-h-[calc(100vh-12rem)]">
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      <div className="flex flex-col justify-center items-center min-h-[calc(100vh-12rem)] text-center">
+        <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
+        <p className="text-lg font-semibold">Generating your challenge...</p>
+        <p className="text-muted-foreground">This may take a few seconds.</p>
       </div>
     );
   }
 
-  if (quizQuestions.length === 0) {
+  if (error || quizQuestions.length === 0) {
     return (
        <div className="flex flex-col justify-center items-center min-h-[calc(100vh-12rem)] text-center">
         <AlertCircle className="w-16 h-16 text-destructive mb-4"/>
-        <h2 className="text-2xl font-bold mb-2">No Questions Found</h2>
-        <p className="text-muted-foreground mb-4">We couldn't find any questions for the selected criteria.</p>
+        <h2 className="text-2xl font-bold mb-2">Oops! Something went wrong.</h2>
+        <p className="text-muted-foreground mb-4">{error || "We couldn't find any questions for the selected criteria."}</p>
         <Button onClick={() => router.push('/')}>Go Back</Button>
       </div>
     );
