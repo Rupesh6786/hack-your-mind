@@ -1,28 +1,47 @@
 /**
- * @description This ruleset enforces a strict user-ownership model for user profiles and their associated quiz results.
- * @dataStructure All user data is nested under `/users/{userId}`, with quiz results stored in a subcollection `/users/{userId}/quizResults/{resultId}`.
- * @keySecurityDecisions
- *   - Users can only read and write their own profiles.
- *   - Users can only manage their own quiz results.
- *   - Listing of all users is disallowed for privacy.
- *   - No global admin roles are defined, so access is strictly user-centric.
+ * @fileoverview Firestore Security Rules for the Quiz Application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles and quiz results.
+ * Only authenticated users can create content, and they can only access or modify their own data.
+ * The leaderboard is publicly readable, but only authenticated users can post scores.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile data, with 'userId' matching the Firebase Auth UID.
+ * - /users/{userId}/quizResults/{resultId}: Stores individual quiz results for a given user. 'userId' must match the parent user's ID.
+ * - /leaderboard/{entryId}: Stores leaderboard entries.
+ *
+ * Key Security Decisions:
+ * - Users can only read and write their own profile data and quiz results.
+ * - User listing is disabled for privacy.
+ * - Leaderboard is publicly readable but write-protected to authenticated users.
+ *
+ * Denormalization for Authorization:
+ * The `uid` field is denormalized within the `/users/{userId}` document to enforce ownership.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows users to manage their own profile data.
+     * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (get, update, delete) if the requesting user is the owner of the profile.
-     * @allow (create) if the requesting user's ID matches the userId in the path.
-     * @deny (get, update, delete) if the requesting user is not the owner of the profile.
-     * @deny (create) if the requesting user's ID does not match the userId in the path.
-     * @principle Enforces document ownership for reads and writes.
+     * @allow (get) Authenticated user can read their own profile.
+     * @allow (create) Authenticated user can create their own profile if the userId matches their auth.uid.
+     * @allow (update) Authenticated user can update their own profile if the userId matches their auth.uid.
+     * @allow (delete) Authenticated user can delete their own profile if the userId matches their auth.uid.
+     * @deny (get) Authenticated user cannot read another user's profile.
+     * @deny (create) An unauthenticated user cannot create a profile.
+     * @deny (list) No one can list all users.
+     * @principle Enforces user-ownership; users can only access their own profile data.
      */
     match /users/{userId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
       function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+        return isSignedIn() && request.auth.uid == userId;
       }
 
       function isExistingOwner(userId) {
@@ -37,17 +56,24 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows users to manage their own quiz results.
+     * @description Controls access to quiz result documents within a user's profile.
      * @path /users/{userId}/quizResults/{resultId}
-     * @allow (get, update, delete) if the requesting user is the owner of the profile and the quiz result exists.
-     * @allow (create) if the requesting user is the owner of the profile.
-     * @deny (get, update, delete) if the requesting user is not the owner of the profile.
-     * @deny (create) if the requesting user is not the owner of the profile.
-     * @principle Enforces document ownership for reads and writes.
+     * @allow (get) Authenticated user can read their own quiz results.
+     * @allow (create) Authenticated user can create quiz results under their own profile.
+     * @allow (update) Authenticated user can update their own quiz results.
+     * @allow (delete) Authenticated user can delete their own quiz results.
+     * @allow (list) Authenticated user can list their own quiz results.
+     * @deny (get) Authenticated user cannot read another user's quiz results.
+     * @deny (create) An unauthenticated user cannot create quiz results.
+     * @principle Enforces user-ownership; users can only access their own quiz results.
      */
     match /users/{userId}/quizResults/{resultId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
       function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+        return isSignedIn() && request.auth.uid == userId;
       }
 
       function isExistingOwner(userId) {
@@ -59,6 +85,22 @@ service cloud.firestore {
       allow create: if isOwner(userId);
       allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Controls access to leaderboard entries.
+     * @path /leaderboard/{entryId}
+     * @allow (get, list) Anyone can read leaderboard entries.
+     * @allow (create, update, delete) Only authenticated users can create, update, or delete leaderboard entries.
+     * @deny (create, update, delete) An unauthenticated user cannot create leaderboard entries.
+     * @principle Allows public read access to the leaderboard while restricting write access to authenticated users.
+     */
+    match /leaderboard/{entryId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+      allow get, list: if true;
+      allow create, update, delete: if isSignedIn();
     }
   }
 }
