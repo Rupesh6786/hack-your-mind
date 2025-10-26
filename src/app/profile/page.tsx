@@ -7,11 +7,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { LogOut, BarChart2, CheckSquare, BrainCircuit } from 'lucide-react';
 import { useUser, useAuth } from '@/firebase/index';
 import { signOut } from 'firebase/auth';
+import { useEffect } from 'react';
 
 export default function ProfilePage() {
   const router = useRouter();
   const user = useUser();
   const { auth } = useAuth();
+
+  useEffect(() => {
+    if (user === undefined) {
+      router.push('/login');
+    }
+  }, [user, router]);
+
 
   const handleLogout = async () => {
     if (!auth) return;
@@ -19,14 +27,8 @@ export default function ProfilePage() {
     router.push('/');
   };
 
-  if (user === null) {
-     // router.push('/login'); // This causes a redirect loop
+  if (user === null || user === undefined) {
     return <div className="text-center p-10">Loading profile...</div>;
-  }
-  
-  if (user === undefined) {
-    router.push('/login');
-    return <div className="text-center p-10">Redirecting to login...</div>
   }
 
 
