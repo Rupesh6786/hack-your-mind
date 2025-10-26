@@ -53,9 +53,9 @@ export async function generateQuiz(input: GenerateQuizInput): Promise<QuizQuesti
         querySnapshot.forEach((doc) => {
             existingQuestions.push({ id: doc.id, ...doc.data() } as QuizQuestion);
         });
-    } catch (e) {
-        console.error("Firestore query failed, proceeding with AI generation.", e);
-        // If the query fails (e.g., missing index), we'll just rely on AI generation.
+    } catch (e: any) {
+        console.error(`Firestore query for existing questions failed: ${e.message}. This might be a security rule issue.`, e);
+        // If the query fails (e.g., missing index or permission), we'll just rely on AI generation.
     }
 
 
@@ -82,12 +82,22 @@ export async function generateQuiz(input: GenerateQuizInput): Promise<QuizQuesti
         });
 
         if (newQuestions.length > 0) {
-           await batch.commit();
+           try {
+               await batch.commit();
+           } catch(e: any) {
+                // This will provide a more detailed error in the server logs.
+                console.error(`PERMISSION_DENIED: Failed to write new questions to the 'questions' collection. Check your firestore.rules. Details: ${e.message}`);
+                // We can continue without the new questions, but the quiz may be shorter than requested.
+           }
         }
     }
     
     // 3. Combine and return the final list of questions
     const combinedQuestions = [...existingQuestions, ...newQuestions];
+    
+    if (combinedQuestions.length === 0) {
+        throw new Error("Could not fetch or generate any quiz questions. This may be due to a strict security rule or an AI model issue.");
+    }
 
     // 4. Shuffle the combined list and slice to the requested limit
     return shuffleArray(combinedQuestions).slice(0, input.limit);
