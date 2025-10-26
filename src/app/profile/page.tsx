@@ -9,6 +9,8 @@ import { useUser, useAuth, useCollection, useFirestore } from '@/firebase/index'
 import { signOut } from 'firebase/auth';
 import { useEffect, useMemo } from 'react';
 import { collection, doc, writeBatch } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 interface QuizResult {
     id: string;
@@ -58,12 +60,21 @@ export default function ProfilePage() {
       if (user && firestore && quizResults) {
           const userDocRef = doc(firestore, 'users', user.uid);
           const batch = writeBatch(firestore);
-          batch.update(userDocRef, {
+          const updatedStats = {
               totalScore: stats.totalScore,
               totalQuizzes: stats.quizzesTaken,
               averageAccuracy: stats.averageAccuracy,
+          };
+          batch.update(userDocRef, updatedStats);
+          
+          batch.commit().catch(() => {
+            const permissionError = new FirestorePermissionError({
+              path: userDocRef.path,
+              operation: 'update',
+              requestResourceData: updatedStats,
+            });
+            errorEmitter.emit('permission-error', permissionError);
           });
-          batch.commit().catch(console.error);
       }
   }, [user, firestore, quizResults, stats]);
 

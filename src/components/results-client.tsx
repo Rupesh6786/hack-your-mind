@@ -8,6 +8,8 @@ import { ScoreChart } from './score-chart';
 import { useUser, useFirestore } from '@/firebase/index';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useEffect } from 'react';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export function ResultsClient() {
   const searchParams = useSearchParams();
@@ -25,20 +27,27 @@ export function ResultsClient() {
 
   useEffect(() => {
     if (user && firestore && total > 0) {
-      const saveResult = async () => {
-        try {
-          await addDoc(collection(firestore, 'users', user.uid, 'quizResults'), {
-            score,
-            total,
-            accuracy,
-            time,
-            category,
-            difficulty,
-            createdAt: serverTimestamp(),
+      const saveResult = () => {
+        const resultsCollection = collection(firestore, 'users', user.uid, 'quizResults');
+        const resultData = {
+          score,
+          total,
+          accuracy,
+          time,
+          category,
+          difficulty,
+          createdAt: serverTimestamp(),
+        };
+
+        addDoc(resultsCollection, resultData)
+          .catch(() => {
+            const permissionError = new FirestorePermissionError({
+              path: resultsCollection.path,
+              operation: 'create',
+              requestResourceData: resultData,
+            });
+            errorEmitter.emit('permission-error', permissionError);
           });
-        } catch (error) {
-          console.error("Error saving quiz result: ", error);
-        }
       };
       saveResult();
     }

@@ -15,6 +15,9 @@ import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } 
 import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
+
 
 const registerSchema = z.object({
   username: z.string().min(3, { message: 'Username must be at least 3 characters.' }),
@@ -49,17 +52,30 @@ export default function RegisterPage() {
         });
         
         await sendEmailVerification(user);
-
-        await setDoc(doc(firestore, "users", user.uid), {
+        
+        const userDocRef = doc(firestore, "users", user.uid);
+        const newUserProfile = {
             uid: user.uid,
             displayName: data.username,
             email: user.email,
             totalScore: 0,
             totalQuizzes: 0,
             averageAccuracy: 0,
-        });
+        };
 
-        setIsVerificationSent(true);
+        setDoc(userDocRef, newUserProfile)
+            .then(() => {
+                 setIsVerificationSent(true);
+            })
+            .catch(() => {
+                const permissionError = new FirestorePermissionError({
+                    path: userDocRef.path,
+                    operation: 'create',
+                    requestResourceData: newUserProfile,
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            });
+
 
     } catch (error: any) {
          toast({

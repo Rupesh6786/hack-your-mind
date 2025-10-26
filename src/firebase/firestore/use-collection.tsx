@@ -4,6 +4,8 @@
 import { useState, useEffect } from 'react';
 import { collection, onSnapshot, Query, DocumentData, QuerySnapshot } from 'firebase/firestore';
 import { useFirestore } from '@/firebase/index';
+import { errorEmitter } from '../error-emitter';
+import { FirestorePermissionError } from '../errors';
 
 export function useCollection<T>(ref: Query<DocumentData> | string | null) {
   const { firestore } = useFirestore();
@@ -29,9 +31,13 @@ export function useCollection<T>(ref: Query<DocumentData> | string | null) {
       setData(allDocs);
       setLoading(false);
     }, (err) => {
-      console.error(err);
       setError(err);
       setLoading(false);
+      const permissionError = new FirestorePermissionError({
+          path: typeof ref === 'string' ? ref : ref.path,
+          operation: 'list',
+      });
+      errorEmitter.emit('permission-error', permissionError);
     });
 
     return () => unsubscribe();

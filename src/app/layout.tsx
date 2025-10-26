@@ -4,6 +4,7 @@ import { Header } from '@/components/header';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseClientProvider } from '@/firebase/index';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 export const metadata: Metadata = {
   title: 'HackYourMind',
@@ -35,6 +36,7 @@ export default function RootLayout({
               {children}
             </main>
             <Toaster />
+            <FirebaseErrorListener />
           </ThemeProvider>
         </FirebaseClientProvider>
       </body>
