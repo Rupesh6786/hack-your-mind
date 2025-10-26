@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Mail, Lock, User, Loader2 } from 'lucide-react';
+import { Mail, Lock, User, Loader2, Send } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase/index';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
@@ -29,6 +29,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isVerificationSent, setIsVerificationSent] = useState(false);
 
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
@@ -46,14 +47,19 @@ export default function RegisterPage() {
         await updateProfile(user, {
             displayName: data.username
         });
+        
+        await sendEmailVerification(user);
 
         await setDoc(doc(firestore, "users", user.uid), {
             uid: user.uid,
             displayName: data.username,
             email: user.email,
+            totalScore: 0,
+            totalQuizzes: 0,
+            averageAccuracy: 0,
         });
 
-        router.push('/profile');
+        setIsVerificationSent(true);
 
     } catch (error: any) {
          toast({
@@ -64,6 +70,32 @@ export default function RegisterPage() {
     } finally {
         setIsLoading(false);
     }
+  }
+
+  if (isVerificationSent) {
+      return (
+        <div className="flex justify-center items-center min-h-[calc(100vh-12rem)]">
+          <Card className="w-full max-w-md shadow-2xl text-center">
+            <CardHeader>
+                <div className="mx-auto bg-primary/10 text-primary p-3 rounded-full">
+                    <Send className="h-8 w-8" />
+                </div>
+                <CardTitle className="text-2xl font-bold mt-4">Verify Your Email</CardTitle>
+                <CardDescription>
+                    A verification link has been sent to your email address. Please check your inbox and click the link to activate your account.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <p className="text-sm text-muted-foreground">
+                    After verifying, you can log in to your account.
+                </p>
+                <Button asChild className="w-full mt-4">
+                    <Link href="/login">Go to Login</Link>
+                </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )
   }
 
   return (

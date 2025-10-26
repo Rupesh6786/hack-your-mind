@@ -11,6 +11,16 @@ import { AlertCircle, CheckCircle, Clock, XCircle, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/index';
 
+// Fisher-Yates shuffle algorithm
+const shuffleArray = <T>(array: T[]): T[] => {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+};
+
 export function QuizClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -48,7 +58,11 @@ export function QuizClient() {
       try {
         const generatedQuestions = await generateQuiz(quizParams);
         if (generatedQuestions && generatedQuestions.length > 0) {
-            setQuizQuestions(generatedQuestions as Question[]);
+            const questionsWithOptionsShuffled = generatedQuestions.map(q => ({
+                ...q,
+                options: shuffleArray(q.options)
+            })) as Question[]
+            setQuizQuestions(questionsWithOptionsShuffled);
         } else {
             setError("We couldn't generate any questions for the selected criteria.");
         }
