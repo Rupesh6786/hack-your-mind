@@ -10,7 +10,7 @@
 import { ai } from '@/ai/genkit';
 import { GenerateQuizInputSchema, QuizOutputSchema, type GenerateQuizInput, type QuizQuestion } from './quiz-flow-schemas';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, collection, query, where, getDocs, limit as firestoreLimit, writeBatch } from 'firebase/firestore';
+import { getFirestore, collection, query, where, getDocs, limit as firestoreLimit, writeBatch, doc } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
 import { createHash } from 'crypto';
 
@@ -74,7 +74,7 @@ export async function generateQuiz(input: GenerateQuizInput): Promise<QuizQuesti
         generatedByAI.forEach(qData => {
             const checksum = createQuestionChecksum(qData.question);
             if (!allQuestionChecksums.has(checksum)) {
-                const docRef = collection(db, 'questions').doc(); // Auto-generate ID
+                const docRef = doc(collection(db, 'questions')); // Auto-generate ID
                 batch.set(docRef, { ...qData, checksum });
                 newQuestions.push({ id: docRef.id, ...qData });
                 allQuestionChecksums.add(checksum);
