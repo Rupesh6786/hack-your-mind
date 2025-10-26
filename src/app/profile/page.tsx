@@ -7,10 +7,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { LogOut, BarChart2, CheckSquare, BrainCircuit, Loader2 } from 'lucide-react';
 import { useUser, useAuth, useCollection, useFirestore } from '@/firebase/index';
 import { signOut } from 'firebase/auth';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { collection, doc, writeBatch } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import type { UserProfile } from '@/lib/types';
 
 interface QuizResult {
     id: string;
@@ -23,7 +24,8 @@ export default function ProfilePage() {
   const router = useRouter();
   const user = useUser();
   const { firestore } = useFirestore(); 
-
+  const userProfileRef = useMemo(() => user && firestore ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
+  
   const quizResultsQuery = useMemo(() => {
     if (!user || !firestore) return null;
     return collection(firestore, 'users', user.uid, 'quizResults');
@@ -50,6 +52,8 @@ export default function ProfilePage() {
     return { quizzesTaken, correctAnswers, totalScore, averageAccuracy };
   }, [quizResults]);
 
+  const prevStatsRef = useRef(stats);
+
   useEffect(() => {
     if (user === null) {
       router.push('/login');
@@ -57,26 +61,28 @@ export default function ProfilePage() {
   }, [user, router]);
   
   useEffect(() => {
-      if (user && firestore && quizResults) {
-          const userDocRef = doc(firestore, 'users', user.uid);
+      if (userProfileRef && firestore && quizResults && JSON.stringify(stats) !== JSON.stringify(prevStatsRef.current)) {
           const batch = writeBatch(firestore);
-          const updatedStats = {
+          const updatedStats: Partial<UserProfile> = {
               totalScore: stats.totalScore,
               totalQuizzes: stats.quizzesTaken,
               averageAccuracy: stats.averageAccuracy,
           };
-          batch.update(userDocRef, updatedStats);
+
+          batch.update(userProfileRef, updatedStats);
           
           batch.commit().catch(() => {
             const permissionError = new FirestorePermissionError({
-              path: userDocRef.path,
+              path: userProfileRef.path,
               operation: 'update',
               requestResourceData: updatedStats,
             });
             errorEmitter.emit('permission-error', permissionError);
           });
+
+          prevStatsRef.current = stats;
       }
-  }, [user, firestore, quizResults, stats]);
+  }, [userProfileRef, firestore, quizResults, stats]);
 
   const { auth } = useAuth();
 
