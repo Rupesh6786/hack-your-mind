@@ -49,7 +49,23 @@ export function QuizClient() {
       .filter((q) => {
         const categoryMatch = q.category === quizParams.category;
         const difficultyMatch = q.difficulty === quizParams.difficulty;
-        const languageMatch = quizParams.category !== 'Programming' || !quizParams.language || (q.language && q.language.includes(quizParams.language));
+        
+        let languageMatch = true;
+        if (quizParams.category === 'Programming' && quizParams.language) {
+          if (q.language) {
+            if (Array.isArray(q.language)) {
+              languageMatch = q.language.includes(quizParams.language as any);
+            } else {
+              languageMatch = q.language === quizParams.language;
+            }
+          } else {
+            // If the question has no specific language tag, it might be a general programming question.
+            // Depending on desired behavior, you could include or exclude it.
+            // Let's exclude for now to be specific.
+            languageMatch = false; 
+          }
+        }
+        
         return categoryMatch && difficultyMatch && languageMatch;
       })
       .sort(() => 0.5 - Math.random())
@@ -58,13 +74,13 @@ export function QuizClient() {
     setQuizQuestions(filteredQuestions);
     setIsLoading(false);
 
-    if (quizParams.type === 'time' && quizParams.limit !== 'endless') {
+    if (quizParams.type === 'time' && quizParams.limit && quizParams.limit !== Infinity) {
       setTimeLeft(quizParams.limit * 60);
     }
   }, [quizParams, router, user]);
 
   const endQuiz = useCallback(() => {
-    const timeTaken = quizParams.type === 'time' && quizParams.limit !== null && timeLeft !== null ? (quizParams.limit * 60) - timeLeft : 0;
+    const timeTaken = quizParams.type === 'time' && quizParams.limit && timeLeft !== null ? (quizParams.limit * 60) - timeLeft : 0;
     const params = new URLSearchParams({
         score: score.toString(),
         total: quizQuestions.length.toString(),
@@ -76,7 +92,7 @@ export function QuizClient() {
   }, [score, quizQuestions.length, router, timeLeft, quizParams]);
 
   useEffect(() => {
-    if (quizParams.type !== 'time' || timeLeft === null || quizParams.limit === 'endless') return;
+    if (quizParams.type !== 'time' || timeLeft === null || !quizParams.limit || quizParams.limit === Infinity) return;
 
     if (timeLeft <= 0) {
       endQuiz();
@@ -143,7 +159,7 @@ export function QuizClient() {
         <CardHeader>
           <div className="flex justify-between items-center mb-4">
             <span className="text-sm font-semibold text-primary">Question {currentQuestionIndex + 1} of {quizQuestions.length}</span>
-            {timeLeft !== null && quizParams.limit !== 'endless' && (
+            {timeLeft !== null && quizParams.limit && quizParams.limit !== Infinity && (
               <div className="flex items-center gap-2 font-semibold text-accent">
                 <Clock className="h-5 w-5" />
                 <span>{formatTime(timeLeft)}</span>
