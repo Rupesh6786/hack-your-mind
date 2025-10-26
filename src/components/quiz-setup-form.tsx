@@ -23,6 +23,7 @@ import {
 import { ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/index';
+import { useEffect } from 'react';
 
 const quizSetupSchema = z.object({
   category: z.enum(['Programming', 'General Knowledge'], {
