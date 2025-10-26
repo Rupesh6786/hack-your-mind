@@ -36,20 +36,18 @@ export default function ProfilePage() {
   const stats = useMemo(() => {
     if (!quizResults || quizResults.length === 0) {
       return {
-        quizzesTaken: 0,
-        correctAnswers: 0,
+        totalQuizzes: 0,
         totalScore: 0,
         averageAccuracy: 0,
       };
     }
 
-    const quizzesTaken = quizResults.length;
-    const correctAnswers = quizResults.reduce((sum, result) => sum + result.score, 0);
+    const totalQuizzes = quizResults.length;
+    const totalScore = quizResults.reduce((sum, result) => sum + result.score, 0);
     const totalQuestions = quizResults.reduce((sum, result) => sum + result.total, 0);
-    const totalScore = correctAnswers; // Assuming 1 point per correct answer
-    const averageAccuracy = totalQuestions > 0 ? (correctAnswers / totalQuestions) * 100 : 0;
+    const averageAccuracy = totalQuestions > 0 ? (totalScore / totalQuestions) * 100 : 0;
 
-    return { quizzesTaken, correctAnswers, totalScore, averageAccuracy };
+    return { totalQuizzes, totalScore, averageAccuracy };
   }, [quizResults]);
 
   const prevStatsRef = useRef(stats);
@@ -61,11 +59,13 @@ export default function ProfilePage() {
   }, [user, router]);
   
   useEffect(() => {
+      // This effect runs when the calculated stats change.
+      // NOTE: This will fail if firestore.rules do not allow `update` on the user document.
       if (userProfileRef && firestore && quizResults && JSON.stringify(stats) !== JSON.stringify(prevStatsRef.current)) {
           const batch = writeBatch(firestore);
           const updatedStats: Partial<UserProfile> = {
               totalScore: stats.totalScore,
-              totalQuizzes: stats.quizzesTaken,
+              totalQuizzes: stats.totalQuizzes,
               averageAccuracy: stats.averageAccuracy,
           };
 
@@ -116,13 +116,13 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-card-foreground/5 dark:bg-card-foreground/10 p-4 rounded-lg text-center">
                 <BrainCircuit className="h-8 w-8 mx-auto text-primary mb-2" />
-                <p className="text-2xl font-bold">{stats.quizzesTaken}</p>
+                <p className="text-2xl font-bold">{stats.totalQuizzes}</p>
                 <p className="text-sm text-muted-foreground">Quizzes Taken</p>
             </div>
             <div className="bg-card-foreground/5 dark:bg-card-foreground/10 p-4 rounded-lg text-center">
                 <CheckSquare className="h-8 w-8 mx-auto text-green-500 mb-2" />
-                <p className="text-2xl font-bold">{stats.correctAnswers}</p>
-                <p className="text-sm text-muted-foreground">Correct Answers</p>
+                <p className="text-2xl font-bold">{stats.totalScore}</p>
+                <p className="text-sm text-muted-foreground">Total Score</p>
             </div>
             <div className="bg-card-foreground/5 dark:bg-card-foreground/10 p-4 rounded-lg text-center">
                 <BarChart2 className="h-8 w-8 mx-auto text-accent mb-2" />
