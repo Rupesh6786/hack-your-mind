@@ -40,6 +40,10 @@ export default function LoginPage() {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
       if (userCredential.user.emailVerified) {
+        toast({
+          title: `Welcome back, ${userCredential.user.displayName || 'Hacker'}!`,
+          description: "Let's test your knowledge.",
+        });
         router.push('/');
       } else {
         setErrorMessage('Please verify your email before logging in.');
