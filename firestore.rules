@@ -1,41 +1,42 @@
 /**
  * @file Firestore Security Rules
- * @core_philosophy This ruleset enforces a strict user-ownership model for user profiles and their associated quiz results.
- *  Users can only read and write their own profile data and quiz results.
- * @data_structure
- *  - /users/{userId}: Stores public user profile information.  The `userId` must match the authenticated user's UID.
- *  - /users/{userId}/quizResults/{resultId}: Stores individual quiz results for a user. The `userId` must match the parent profile's `userId`.
- * @key_security_decisions
- *  - Users can only manage their own profile and quiz results. There are no administrative roles.
- *  - Listing all users is disallowed to prevent information disclosure.
- *  - Listing another user's quiz results is disallowed.
+ * @description This ruleset enforces a strict user-ownership model for user profiles and their associated quiz results.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores public user profile information.
+ * - /users/{userId}/quizResults/{resultId}: Stores individual quiz results for a user.
+ *
+ * Key Security Decisions:
+ * - Users can only read and write their own profile data and quiz results.
+ * - No user listing is allowed.
+ *
+ * Denormalization for Authorization:
+ * - The `uid` field in the UserProfile document is used to verify ownership and must match the `userId` in the path.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profile documents.
+     * @description Enforces user-ownership for profile data.
      * @path /users/{userId}
-     * @allow (create) User 'test_user' with UID 'user_abc' can create their profile if userId matches their UID.
-     * @allow (get) User 'test_user' with UID 'user_abc' can read their own profile.
-     * @allow (update) User 'test_user' with UID 'user_abc' can update their own profile.
-     * @allow (delete) User 'test_user' with UID 'user_abc' can delete their own profile.
-     * @deny (create) User 'another_user' with UID 'another_abc' cannot create a profile under 'user_abc'.
-     * @deny (get) User 'another_user' with UID 'another_abc' cannot read 'user_abc' profile.
-     * @principle Enforces document ownership for user profiles.
+     * @allow (create) User with uid 'user123' can create their profile at /users/user123.
+     * @allow (get) User with uid 'user123' can read their profile at /users/user123.
+     * @allow (update) User with uid 'user123' can update their profile at /users/user123.
+     * @allow (delete) User with uid 'user123' can delete their profile at /users/user123.
+     * @deny (create) User with uid 'user456' cannot create a profile at /users/user123.
+     * @deny (get) User with uid 'user456' cannot read the profile at /users/user123.
+     * @deny (update) User with uid 'user456' cannot update the profile at /users/user123.
+     * @deny (delete) User with uid 'user456' cannot delete the profile at /users/user123.
+     * @principle Enforces document ownership for all read and write operations.
      */
     match /users/{userId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
+        return request.auth.uid == userId;
       }
 
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+          return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
@@ -47,32 +48,29 @@ service cloud.firestore {
     }
 
     /**
-     * @description Controls access to quiz result documents for a specific user.
+     * @description Enforces user-ownership for quiz results.
      * @path /users/{userId}/quizResults/{resultId}
-     * @allow (create) User 'test_user' with UID 'user_abc' can create a quiz result under their profile.
-     * @allow (get) User 'test_user' with UID 'user_abc' can read their own quiz result.
-     * @allow (update) User 'test_user' with UID 'user_abc' can update their own quiz result.
-     * @allow (delete) User 'test_user' with UID 'user_abc' can delete their own quiz result.
-     * @deny (create) User 'another_user' with UID 'another_abc' cannot create a quiz result under 'user_abc'.
-     * @deny (get) User 'another_user' with UID 'another_abc' cannot read 'user_abc' quiz result.
-     * @principle Enforces document ownership for quiz results within a user's profile.
+     * @allow (create) User with uid 'user123' can create a quiz result at /users/user123/quizResults/result001.
+     * @allow (get) User with uid 'user123' can read their quiz result at /users/user123/quizResults/result001.
+     * @allow (update) User with uid 'user123' can update their quiz result at /users/user123/quizResults/result001.
+     * @allow (delete) User with uid 'user123' can delete their quiz result at /users/user123/quizResults/result001.
+     * @deny (create) User with uid 'user456' cannot create a quiz result at /users/user123/quizResults/result001.
+     * @deny (get) User with uid 'user456' cannot read the quiz result at /users/user123/quizResults/result001.
+     * @deny (update) User with uid 'user456' cannot update the quiz result at /users/user123/quizResults/result001.
+     * @deny (delete) User with uid 'user456' cannot delete the quiz result at /users/user123/quizResults/result001.
+     * @principle Restricts access to a user's own quiz results.
      */
     match /users/{userId}/quizResults/{resultId} {
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
       function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
+        return request.auth.uid == userId;
       }
 
       function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
+          return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-
       allow create: if isOwner(userId);
       allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
