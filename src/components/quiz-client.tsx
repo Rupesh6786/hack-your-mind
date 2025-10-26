@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { AlertCircle, CheckCircle, Clock, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useUser } from '@/firebase/auth/use-user';
+import { useUser } from '@/firebase';
 
 export function QuizClient() {
   const router = useRouter();
@@ -25,7 +25,7 @@ export function QuizClient() {
 
   const quizParams = useMemo(() => ({
     category: searchParams.get('category') as Category,
-    difficulty: search_params.get('difficulty') as Difficulty,
+    difficulty: searchParams.get('difficulty') as Difficulty,
     type: searchParams.get('type'),
     limit: parseInt(searchParams.get('limit') || '5', 10),
     language: searchParams.get('language'),

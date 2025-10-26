@@ -24,8 +24,8 @@ const registerSchema = z.object({
 
 
 export default function RegisterPage() {
-  const auth = useAuth();
-  const firestore = useFirestore();
+  const { auth } = useAuth();
+  const { firestore } = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);

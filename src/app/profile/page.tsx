@@ -5,14 +5,13 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { LogOut, BarChart2, CheckSquare, BrainCircuit } from 'lucide-react';
-import { useUser } from '@/firebase/auth/use-user';
-import { useAuth } from '@/firebase';
+import { useUser, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 
 export default function ProfilePage() {
   const router = useRouter();
   const user = useUser();
-  const auth = useAuth();
+  const { auth } = useAuth();
 
   const handleLogout = async () => {
     if (!auth) return;

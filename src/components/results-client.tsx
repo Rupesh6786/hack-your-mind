@@ -5,8 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Button } from '@/components/ui/button';
 import { Award, BarChart, Check, Clock, RotateCcw } from 'lucide-react';
 import { ScoreChart } from './score-chart';
-import { useUser } from '@/firebase/auth/use-user';
-import { useFirestore } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useEffect } from 'react';
 
@@ -14,7 +13,7 @@ export function ResultsClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const user = useUser();
-  const firestore = useFirestore();
+  const { firestore } = useFirestore();
 
   const score = parseInt(searchParams.get('score') || '0');
   const total = parseInt(searchParams.get('total') || '0');

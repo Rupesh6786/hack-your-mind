@@ -9,7 +9,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase/auth/use-user';
+import { useUser } from '@/firebase';
 
 const quizSetupSchema = z.object({
   category: z.enum(['Programming', 'General Knowledge'], {
@@ -176,7 +176,7 @@ export function QuizSetupForm() {
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Select an option" />
-                    </SelectTrigger>
+                    </Trigger>
                   </FormControl>
                   <SelectContent>
                     {quizType === 'questions' ? (
