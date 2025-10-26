@@ -7,7 +7,7 @@ import type { Question, Category, Difficulty } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { AlertCircle, CheckCircle, Clock, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle, Clock, XCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase/index';
 
@@ -22,6 +22,7 @@ export function QuizClient() {
   const [score, setScore] = useState(0);
   const [isAnswered, setIsAnswered] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const quizParams = useMemo(() => ({
     category: searchParams.get('category') as Category,
@@ -30,13 +31,20 @@ export function QuizClient() {
     limit: parseInt(searchParams.get('limit') || '5', 10),
     language: searchParams.get('language'),
   }), [searchParams]);
-
+  
   useEffect(() => {
-    if(user === undefined) {
-        router.push('/login');
-        return;
+    // Wait until auth state is determined
+    if (user === undefined) {
+      return;
+    }
+    // If logged out, redirect
+    if (user === null) {
+      router.push('/login');
+      return;
     }
 
+    // If logged in, proceed to load questions
+    setIsLoading(true);
     const filteredQuestions = allQuestions
       .filter((q) => {
         const categoryMatch = q.category === quizParams.category;
@@ -45,15 +53,11 @@ export function QuizClient() {
         return categoryMatch && difficultyMatch && languageMatch;
       })
       .sort(() => 0.5 - Math.random())
-      .slice(0, quizParams.type === 'questions' ? quizParams.limit : 100); // Limit for time mode can be larger
-
-    if (filteredQuestions.length === 0) {
-      // Small timeout to prevent flashing of no-questions page
-      setTimeout(() => router.push('/'), 1000);
-      return;
-    }
+      .slice(0, quizParams.type === 'questions' ? quizParams.limit : 100);
 
     setQuizQuestions(filteredQuestions);
+    setIsLoading(false);
+
     if (quizParams.type === 'time' && quizParams.limit !== 'endless') {
       setTimeLeft(quizParams.limit * 60);
     }
@@ -104,6 +108,14 @@ export function QuizClient() {
       endQuiz();
     }
   };
+
+  if (isLoading || user === undefined) {
+    return (
+      <div className="flex justify-center items-center min-h-[calc(100vh-12rem)]">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (quizQuestions.length === 0) {
     return (

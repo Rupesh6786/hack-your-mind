@@ -12,39 +12,34 @@ export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    // When auth state is determined, and there's no user, redirect to login.
+    // When auth state is definitively determined to be logged out, redirect.
     if (user === null) {
       router.push('/login');
     }
   }, [user, router]);
 
-  // While checking for the user, show a loading state.
-  if (user === undefined) {
-    return (
-      <div className="flex justify-center items-center min-h-[calc(100vh-12rem)]">
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      </div>
-    );
-  }
+  // Render the page content only if the user state is determined.
+  // user will be `undefined` on initial load, `null` if logged out, or a user object if logged in.
+  const authStateDetermined = user !== undefined;
 
-  // If the user is logged in, show the quiz setup form.
-  if (user) {
-    return (
+  return (
       <div className="flex justify-center items-center min-h-[calc(100vh-12rem)]">
-        <Card className="w-full max-w-2xl shadow-2xl">
-          <CardHeader className="text-center">
-            <CardTitle className="text-3xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">
-              Choose Your Challenge
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <QuizSetupForm />
-          </CardContent>
-        </Card>
+        {!authStateDetermined && (
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        )}
+        
+        {user && (
+          <Card className="w-full max-w-2xl shadow-2xl">
+            <CardHeader className="text-center">
+              <CardTitle className="text-3xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">
+                Choose Your Challenge
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <QuizSetupForm />
+            </CardContent>
+          </Card>
+        )}
       </div>
-    );
-  }
-
-  // Fallback for the brief moment user is null before redirect.
-  return null;
+  );
 }
