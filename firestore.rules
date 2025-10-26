@@ -1,72 +1,57 @@
 /**
- * @file Firestore Security Rules
  * @description This ruleset enforces a strict user-ownership model for user profiles and their associated quiz results.
- *
- * Data Structure:
- * - /users/{userId}: Stores public user profile information.
- * - /users/{userId}/quizResults/{resultId}: Stores individual quiz results for a user.
- *
- * Key Security Decisions:
- * - Users can only read and write their own profile data and quiz results.
- * - No user listing is allowed.
- *
- * Denormalization for Authorization:
- * - The `uid` field in the UserProfile document is used to verify ownership and must match the `userId` in the path.
+ * @dataStructure All user data is nested under `/users/{userId}`, with quiz results stored in a subcollection `/users/{userId}/quizResults/{resultId}`.
+ * @keySecurityDecisions
+ *   - Users can only read and write their own profiles.
+ *   - Users can only manage their own quiz results.
+ *   - Listing of all users is disallowed for privacy.
+ *   - No global admin roles are defined, so access is strictly user-centric.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Enforces user-ownership for profile data.
+     * @description Allows users to manage their own profile data.
      * @path /users/{userId}
-     * @allow (create) User with uid 'user123' can create their profile at /users/user123.
-     * @allow (get) User with uid 'user123' can read their profile at /users/user123.
-     * @allow (update) User with uid 'user123' can update their profile at /users/user123.
-     * @allow (delete) User with uid 'user123' can delete their profile at /users/user123.
-     * @deny (create) User with uid 'user456' cannot create a profile at /users/user123.
-     * @deny (get) User with uid 'user456' cannot read the profile at /users/user123.
-     * @deny (update) User with uid 'user456' cannot update the profile at /users/user123.
-     * @deny (delete) User with uid 'user456' cannot delete the profile at /users/user123.
-     * @principle Enforces document ownership for all read and write operations.
+     * @allow (get, update, delete) if the requesting user is the owner of the profile.
+     * @allow (create) if the requesting user's ID matches the userId in the path.
+     * @deny (get, update, delete) if the requesting user is not the owner of the profile.
+     * @deny (create) if the requesting user's ID does not match the userId in the path.
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId} {
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
       function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
+        return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
       allow list: if false;
-
       allow create: if isOwner(userId) && request.resource.data.uid == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Enforces user-ownership for quiz results.
+     * @description Allows users to manage their own quiz results.
      * @path /users/{userId}/quizResults/{resultId}
-     * @allow (create) User with uid 'user123' can create a quiz result at /users/user123/quizResults/result001.
-     * @allow (get) User with uid 'user123' can read their quiz result at /users/user123/quizResults/result001.
-     * @allow (update) User with uid 'user123' can update their quiz result at /users/user123/quizResults/result001.
-     * @allow (delete) User with uid 'user123' can delete their quiz result at /users/user123/quizResults/result001.
-     * @deny (create) User with uid 'user456' cannot create a quiz result at /users/user123/quizResults/result001.
-     * @deny (get) User with uid 'user456' cannot read the quiz result at /users/user123/quizResults/result001.
-     * @deny (update) User with uid 'user456' cannot update the quiz result at /users/user123/quizResults/result001.
-     * @deny (delete) User with uid 'user456' cannot delete the quiz result at /users/user123/quizResults/result001.
-     * @principle Restricts access to a user's own quiz results.
+     * @allow (get, update, delete) if the requesting user is the owner of the profile and the quiz result exists.
+     * @allow (create) if the requesting user is the owner of the profile.
+     * @deny (get, update, delete) if the requesting user is not the owner of the profile.
+     * @deny (create) if the requesting user is not the owner of the profile.
+     * @principle Enforces document ownership for reads and writes.
      */
     match /users/{userId}/quizResults/{resultId} {
       function isOwner(userId) {
-        return request.auth.uid == userId;
+        return request.auth != null && request.auth.uid == userId;
       }
 
       function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
+        return isOwner(userId) && resource != null;
       }
 
       allow get: if isOwner(userId);
