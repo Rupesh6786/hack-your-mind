@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useCollection, useFirestore } from '@/firebase/index';
 import { useMemo } from 'react';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
-import { Crown, Medal, Star, Loader2, Trophy } from 'lucide-react';
+import { Crown, Medal, Star, Loader2, Trophy, BrainCircuit, CheckSquare, BarChart2 } from 'lucide-react';
 import { UserProfile } from '@/lib/types';
 
 
@@ -50,45 +50,93 @@ export default function LeaderboardPage() {
                 <p className="text-muted-foreground">Fetching the champions...</p>
              </div>
           ) : (
-          <div className="border rounded-md">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[80px] text-center">Rank</TableHead>
-                  <TableHead>Player</TableHead>
-                  <TableHead className="text-right">Total Score</TableHead>
-                  <TableHead className="text-right hidden sm:table-cell">Quizzes Taken</TableHead>
-                  <TableHead className="text-right hidden md:table-cell">Avg. Accuracy</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {leaderboardData && leaderboardData.map((player, index) => {
-                   const rank = index + 1;
-                   return (
-                    <TableRow key={player.uid} className="hover:bg-primary/5 transition-colors duration-300">
-                      <TableCell className="font-medium">
-                        <div className="flex justify-center items-center h-full">
-                           <RankIcon rank={rank} />
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-4">
-                          <Avatar>
-                            <AvatarImage src={`https://avatar.vercel.sh/${player.email}.png`} alt={player.displayName} />
-                            <AvatarFallback>{player.displayName?.charAt(0).toUpperCase()}</AvatarFallback>
-                          </Avatar>
-                          <span className="font-semibold">{player.displayName}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-lg font-bold text-primary">{player.totalScore || 0}</TableCell>
-                      <TableCell className="text-right font-mono hidden sm:table-cell">{player.totalQuizzes || 0}</TableCell>
-                      <TableCell className="text-right font-mono text-primary hidden md:table-cell">{player.averageAccuracy?.toFixed(0) || 0}%</TableCell>
+            <>
+              {/* Desktop View: Table */}
+              <div className="hidden md:block border rounded-md">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[80px] text-center">Rank</TableHead>
+                      <TableHead>Player</TableHead>
+                      <TableHead className="text-right">Total Score</TableHead>
+                      <TableHead className="text-right">Quizzes Taken</TableHead>
+                      <TableHead className="text-right">Avg. Accuracy</TableHead>
                     </TableRow>
-                  )}
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                  </TableHeader>
+                  <TableBody>
+                    {leaderboardData && leaderboardData.map((player, index) => {
+                      const rank = index + 1;
+                      return (
+                        <TableRow key={player.uid} className="hover:bg-primary/5 transition-colors duration-300">
+                          <TableCell className="font-medium">
+                            <div className="flex justify-center items-center h-full">
+                              <RankIcon rank={rank} />
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-4">
+                              <Avatar>
+                                <AvatarImage src={`https://avatar.vercel.sh/${player.email}.png`} alt={player.displayName} />
+                                <AvatarFallback>{player.displayName?.charAt(0).toUpperCase()}</AvatarFallback>
+                              </Avatar>
+                              <span className="font-semibold">{player.displayName}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right font-mono text-lg font-bold text-primary">{player.totalScore || 0}</TableCell>
+                          <TableCell className="text-right font-mono">{player.totalQuizzes || 0}</TableCell>
+                          <TableCell className="text-right font-mono text-primary">{player.averageAccuracy?.toFixed(0) || 0}%</TableCell>
+                        </TableRow>
+                      )}
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile View: Cards */}
+              <div className="md:hidden space-y-4">
+                {leaderboardData && leaderboardData.map((player, index) => {
+                  const rank = index + 1;
+                  return (
+                    <Card key={player.uid} className="bg-card-foreground/5 dark:bg-card-foreground/10 p-4">
+                        <div className="flex items-start gap-4">
+                            <div className="flex flex-col items-center w-12">
+                                <RankIcon rank={rank} />
+                                <span className="text-xs text-muted-foreground mt-1">Rank</span>
+                            </div>
+                            <div className="flex-1">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <Avatar>
+                                        <AvatarImage src={`https://avatar.vercel.sh/${player.email}.png`} alt={player.displayName} />
+                                        <AvatarFallback>{player.displayName?.charAt(0).toUpperCase()}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-semibold">{player.displayName}</p>
+                                        <p className="text-sm text-primary font-bold">{player.totalScore || 0} pts</p>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4 text-sm">
+                                    <div className="flex items-center gap-2">
+                                        <BrainCircuit className="h-4 w-4 text-muted-foreground" />
+                                        <div>
+                                            <p className="font-semibold">{player.totalQuizzes || 0}</p>
+                                            <p className="text-xs text-muted-foreground">Quizzes</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <BarChart2 className="h-4 w-4 text-muted-foreground" />
+                                        <div>
+                                            <p className="font-semibold">{player.averageAccuracy?.toFixed(0) || 0}%</p>
+                                            <p className="text-xs text-muted-foreground">Accuracy</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </Card>
+                  )
+                })}
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
