@@ -1,0 +1,166 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import * as z from 'zod';
+import { Button } from '@/components/ui/button';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+
+const quizSetupSchema = z.object({
+  category: z.enum(['Programming', 'General Knowledge'], {
+    required_error: 'You need to select a category.',
+  }),
+  difficulty: z.enum(['Easy', 'Medium', 'Hard', 'Complex'], {
+    required_error: 'You need to select a difficulty level.',
+  }),
+  type: z.enum(['questions', 'time'], {
+    required_error: 'You need to select a quiz type.',
+  }),
+  limit: z.string(),
+});
+
+export function QuizSetupForm() {
+  const router = useRouter();
+  const form = useForm<z.infer<typeof quizSetupSchema>>({
+    resolver: zodResolver(quizSetupSchema),
+    defaultValues: {
+      category: 'Programming',
+      difficulty: 'Easy',
+      type: 'questions',
+      limit: '5',
+    },
+  });
+
+  const quizType = form.watch('type');
+
+  function onSubmit(data: z.infer<typeof quizSetupSchema>) {
+    const params = new URLSearchParams(data);
+    router.push(`/quiz?${params.toString()}`);
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+          <FormField
+            control={form.control}
+            name="category"
+            render={({ field }) => (
+              <FormItem className="space-y-3">
+                <FormLabel className="font-semibold text-lg">Category</FormLabel>
+                <FormControl>
+                  <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-1">
+                    <FormItem className="flex items-center space-x-3 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="Programming" />
+                      </FormControl>
+                      <FormLabel className="font-normal">Programming</FormLabel>
+                    </FormItem>
+                    <FormItem className="flex items-center space-x-3 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="General Knowledge" />
+                      </FormControl>
+                      <FormLabel className="font-normal">General Knowledge</FormLabel>
+                    </FormItem>
+                  </RadioGroup>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="difficulty"
+            render={({ field }) => (
+              <FormItem className="space-y-3">
+                <FormLabel className="font-semibold text-lg">Difficulty</FormLabel>
+                <FormControl>
+                  <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="grid grid-cols-2 gap-2">
+                    {['Easy', 'Medium', 'Hard', 'Complex'].map((level) => (
+                      <FormItem key={level} className="flex items-center space-x-3 space-y-0">
+                        <FormControl>
+                          <RadioGroupItem value={level} />
+                        </FormControl>
+                        <FormLabel className="font-normal">{level}</FormLabel>
+                      </FormItem>
+                    ))}
+                  </RadioGroup>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+          <FormField
+            control={form.control}
+            name="type"
+            render={({ field }) => (
+              <FormItem className="space-y-3">
+                <FormLabel className="font-semibold text-lg">Mode</FormLabel>
+                <FormControl>
+                  <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex flex-col space-y-1">
+                    <FormItem className="flex items-center space-x-3 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="questions" />
+                      </FormControl>
+                      <FormLabel className="font-normal">Number of Questions</FormLabel>
+                    </FormItem>
+                    <FormItem className="flex items-center space-x-3 space-y-0">
+                      <FormControl>
+                        <RadioGroupItem value="time" />
+                      </FormControl>
+                      <FormLabel className="font-normal">Time Limit</FormLabel>
+                    </FormItem>
+                  </RadioGroup>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="limit"
+            render={({ field }) => (
+              <FormItem className="space-y-3">
+                <FormLabel className="font-semibold text-lg">{quizType === 'questions' ? 'Questions' : 'Minutes'}</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select an option" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {quizType === 'questions' ? (
+                      <>
+                        <SelectItem value="5">5 Questions</SelectItem>
+                        <SelectItem value="10">10 Questions</SelectItem>
+                        <SelectItem value="20">20 Questions</SelectItem>
+                        <SelectItem value="50">50 Questions</SelectItem>
+                      </>
+                    ) : (
+                      <>
+                        <SelectItem value="5">5 Minutes</SelectItem>
+                        <SelectItem value="10">10 Minutes</SelectItem>
+                        <SelectItem value="20">20 Minutes</SelectItem>
+                        <SelectItem value="endless">Endless</SelectItem>
+                      </>
+                    )}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <Button type="submit" className="w-full text-lg py-6" size="lg">
+          Start Quiz <ArrowRight className="ml-2" />
+        </Button>
+      </form>
+    </Form>
+  );
+}
