@@ -1,14 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { BrainCircuit } from 'lucide-react';
+import { BrainCircuit, Menu, X } from 'lucide-react';
 import { AuthButton } from './auth-button';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { ModeToggle } from './mode-toggle';
+import { useState } from 'react';
+import { Button } from './ui/button';
+import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
+
 
 export function Header() {
   const pathname = usePathname();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navLinks = [
     { href: '/', label: 'Home' },
@@ -22,6 +27,8 @@ export function Header() {
           <BrainCircuit className="h-7 w-7 text-primary" style={{ filter: 'drop-shadow(0 0 4px hsl(var(--primary)))' }} />
           <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">HackYourMind</span>
         </Link>
+        
+        {/* Desktop Nav */}
         <nav className="hidden items-center gap-6 md:flex">
           {navLinks.map((link) => (
             <Link
@@ -36,9 +43,56 @@ export function Header() {
             </Link>
           ))}
         </nav>
+
         <div className="flex items-center gap-4">
           <ModeToggle />
-          <AuthButton />
+          <div className="hidden md:block">
+            <AuthButton />
+          </div>
+
+          {/* Mobile Nav Trigger */}
+          <div className="md:hidden">
+            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <Menu className="h-6 w-6" />
+                  <span className="sr-only">Open Menu</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-[240px]">
+                <div className="flex flex-col h-full">
+                  <div className="flex justify-between items-center border-b pb-4 mb-4">
+                     <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-2 text-lg font-bold">
+                        <BrainCircuit className="h-7 w-7 text-primary" />
+                        <span className="text-foreground">HackYourMind</span>
+                      </Link>
+                      <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)}>
+                        <X className="h-6 w-6" />
+                      </Button>
+                  </div>
+                  <nav className="flex flex-col gap-4 mb-auto">
+                    {navLinks.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className={cn(
+                          "text-lg font-medium transition-colors hover:text-primary",
+                          pathname === link.href ? "text-primary" : "text-foreground"
+                        )}
+                      >
+                        {link.label}
+                      </Link>
+                    ))}
+                  </nav>
+                  <div className="mt-auto pt-4 border-t">
+                      <AuthButton />
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+
         </div>
       </div>
     </header>

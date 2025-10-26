@@ -4,22 +4,68 @@ import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { LogOut, BarChart2, CheckSquare, BrainCircuit } from 'lucide-react';
-import { useUser, useAuth } from '@/firebase/index';
+import { LogOut, BarChart2, CheckSquare, BrainCircuit, Loader2 } from 'lucide-react';
+import { useUser, useAuth, useCollection, useFirestore } from '@/firebase/index';
 import { signOut } from 'firebase/auth';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { collection, doc, writeBatch } from 'firebase/firestore';
+
+interface QuizResult {
+    id: string;
+    score: number;
+    total: number;
+    accuracy: number;
+}
 
 export default function ProfilePage() {
   const router = useRouter();
   const user = useUser();
-  const { auth } = useAuth();
+  const { auth, firestore } = useAuth();
+
+  const quizResultsQuery = useMemo(() => {
+    if (!user || !firestore) return null;
+    return collection(firestore, 'users', user.uid, 'quizResults');
+  }, [user, firestore]);
+
+  const { data: quizResults, loading } = useCollection<QuizResult>(quizResultsQuery);
+
+  const stats = useMemo(() => {
+    if (!quizResults || quizResults.length === 0) {
+      return {
+        quizzesTaken: 0,
+        correctAnswers: 0,
+        totalScore: 0,
+        averageAccuracy: 0,
+      };
+    }
+
+    const quizzesTaken = quizResults.length;
+    const correctAnswers = quizResults.reduce((sum, result) => sum + result.score, 0);
+    const totalQuestions = quizResults.reduce((sum, result) => sum + result.total, 0);
+    const totalScore = correctAnswers; // Assuming 1 point per correct answer
+    const averageAccuracy = totalQuestions > 0 ? (correctAnswers / totalQuestions) * 100 : 0;
+
+    return { quizzesTaken, correctAnswers, totalScore, averageAccuracy };
+  }, [quizResults]);
 
   useEffect(() => {
-    if (user === undefined) {
+    if (user === null) {
       router.push('/login');
     }
   }, [user, router]);
-
+  
+  useEffect(() => {
+      if (user && firestore && quizResults) {
+          const userDocRef = doc(firestore, 'users', user.uid);
+          const batch = writeBatch(firestore);
+          batch.update(userDocRef, {
+              totalScore: stats.totalScore,
+              totalQuizzes: stats.quizzesTaken,
+              averageAccuracy: stats.averageAccuracy,
+          });
+          batch.commit().catch(console.error);
+      }
+  }, [user, firestore, quizResults, stats]);
 
   const handleLogout = async () => {
     if (!auth) return;
@@ -27,10 +73,13 @@ export default function ProfilePage() {
     router.push('/');
   };
 
-  if (user === null || user === undefined) {
-    return <div className="text-center p-10">Loading profile...</div>;
+  if (user === undefined || loading) {
+    return <div className="flex justify-center items-center min-h-[calc(100vh-12rem)]"><Loader2 className="h-10 w-10 animate-spin text-primary"/></div>;
   }
 
+  if (user === null) {
+    return null; // Redirecting...
+  }
 
   return (
     <div className="flex justify-center items-center min-h-[calc(100vh-12rem)]">
@@ -48,17 +97,17 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-card-foreground/5 dark:bg-card-foreground/10 p-4 rounded-lg text-center">
                 <BrainCircuit className="h-8 w-8 mx-auto text-primary mb-2" />
-                <p className="text-2xl font-bold">12</p>
+                <p className="text-2xl font-bold">{stats.quizzesTaken}</p>
                 <p className="text-sm text-muted-foreground">Quizzes Taken</p>
             </div>
             <div className="bg-card-foreground/5 dark:bg-card-foreground/10 p-4 rounded-lg text-center">
                 <CheckSquare className="h-8 w-8 mx-auto text-green-500 mb-2" />
-                <p className="text-2xl font-bold">108</p>
+                <p className="text-2xl font-bold">{stats.correctAnswers}</p>
                 <p className="text-sm text-muted-foreground">Correct Answers</p>
             </div>
             <div className="bg-card-foreground/5 dark:bg-card-foreground/10 p-4 rounded-lg text-center">
                 <BarChart2 className="h-8 w-8 mx-auto text-accent mb-2" />
-                <p className="text-2xl font-bold">85%</p>
+                <p className="text-2xl font-bold">{stats.averageAccuracy.toFixed(0)}%</p>
                 <p className="text-sm text-muted-foreground">Average Accuracy</p>
             </div>
           </div>
