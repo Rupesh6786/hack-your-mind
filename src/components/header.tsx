@@ -5,6 +5,7 @@ import { BrainCircuit } from 'lucide-react';
 import { AuthButton } from './auth-button';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { ModeToggle } from './mode-toggle';
 
 export function Header() {
   const pathname = usePathname();
@@ -36,6 +37,7 @@ export function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-4">
+          <ModeToggle />
           <AuthButton />
         </div>
       </div>

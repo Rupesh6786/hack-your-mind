@@ -9,14 +9,16 @@ export const questions: Question[] = [
     correctAnswer: "Hyper Text Markup Language",
     category: "Programming",
     difficulty: "Easy",
+    language: "HTML",
   },
   {
     id: 2,
-    question: "Which of these is a programming language?",
+    question: "Which of these is a scripting language?",
     options: ["HTML", "CSS", "JPEG", "Python"],
     correctAnswer: "Python",
     category: "Programming",
     difficulty: "Easy",
+    language: "Python",
   },
   {
     id: 3,
@@ -25,6 +27,7 @@ export const questions: Question[] = [
     correctAnswer: ".js",
     category: "Programming",
     difficulty: "Easy",
+    language: "JavaScript",
   },
   {
     id: 4,
@@ -33,6 +36,7 @@ export const questions: Question[] = [
     correctAnswer: "color",
     category: "Programming",
     difficulty: "Easy",
+    language: "CSS",
   },
   {
     id: 5,
@@ -41,6 +45,7 @@ export const questions: Question[] = [
     correctAnswer: "22",
     category: "Programming",
     difficulty: "Easy",
+    language: "JavaScript",
   },
   // Programming - Medium
   {
@@ -55,14 +60,16 @@ export const questions: Question[] = [
     correctAnswer: "A function having access to the parent scope, even after the parent function has closed",
     category: "Programming",
     difficulty: "Medium",
+    language: "JavaScript"
   },
   {
     id: 7,
-    question: "What does 'git clone' do?",
-    options: ["Creates a new branch", "Creates a copy of a remote repository on your local machine", "Deletes a repository", "Merges two branches"],
-    correctAnswer: "Creates a copy of a remote repository on your local machine",
+    question: "Which query is used to select all records from a table named 'Customers'?",
+    options: ["SELECT * FROM Customers", "GET Customers", "SELECT All FROM Customers", "RETRIEVE * FROM Customers"],
+    correctAnswer: "SELECT * FROM Customers",
     category: "Programming",
     difficulty: "Medium",
+    language: "SQL"
   },
   // Programming - Hard
   {
@@ -70,13 +77,14 @@ export const questions: Question[] = [
     question: "What is the difference between '==' and '===' in JavaScript?",
     options: [
       "No difference",
-      "'==' compares values, '===' compares values and types",
-      "'===' compares values, '==' compares values and types",
+      "'==' performs type coercion, '===' does not (strict equality)",
+      "'===' performs type coercion, '==' does not (strict equality)",
       "They are used for different data types"
     ],
-    correctAnswer: "'==' compares values, '===' compares values and types",
+    correctAnswer: "'==' performs type coercion, '===' does not (strict equality)",
     category: "Programming",
     difficulty: "Hard",
+    language: "JavaScript",
   },
   // Programming - Complex
   {
@@ -91,6 +99,7 @@ export const questions: Question[] = [
     correctAnswer: "An optimization technique used to speed up computer programs by storing the results of expensive function calls and returning the cached result when the same inputs occur again.",
     category: "Programming",
     difficulty: "Complex",
+    language: ["JavaScript", "Python"],
   },
   // General Knowledge - Easy
   {
@@ -169,26 +178,26 @@ export const questions: Question[] = [
     difficulty: "Complex",
   },
   // Add 40+ more to satisfy larger quiz requests
-  { id: 19, question: "What is CSS Grid primarily used for?", options: ["Styling text", "Two-dimensional layouts", "Animations", "Storing data"], correctAnswer: "Two-dimensional layouts", category: "Programming", difficulty: "Medium"},
-  { id: 20, question: "What is the 'box model' in CSS?", options: ["A 3D modeling tool", "A layout paradigm that treats every HTML element as a box", "A JavaScript library", "A color selection tool"], correctAnswer: "A layout paradigm that treats every HTML element as a box", category: "Programming", difficulty: "Medium"},
-  { id: 21, question: "What is the time complexity of a binary search algorithm?", options: ["O(n)", "O(log n)", "O(n^2)", "O(1)"], correctAnswer: "O(log n)", category: "Programming", difficulty: "Hard"},
-  { id: 22, question: "What is polymorphism in object-oriented programming?", options: ["A way to store multiple values", "The ability of an object to take on many forms", "A type of variable", "A database concept"], correctAnswer: "The ability of an object to take on many forms", category: "Programming", difficulty: "Hard"},
-  { id: 23, question: "What is the CAP theorem in distributed systems?", options: ["A theorem about circuit design", "A theorem about cryptography", "A principle stating that it is impossible for a distributed data store to simultaneously provide more than two out of three guarantees: Consistency, Availability, and Partition tolerance", "A fluid dynamics principle"], correctAnswer: "A principle stating that it is impossible for a distributed data store to simultaneously provide more than two out of three guarantees: Consistency, Availability, and Partition tolerance", category: "Programming", difficulty: "Complex"},
+  { id: 19, question: "What is CSS Grid primarily used for?", options: ["Styling text", "Two-dimensional layouts", "Animations", "Storing data"], correctAnswer: "Two-dimensional layouts", category: "Programming", difficulty: "Medium", language: "CSS"},
+  { id: 20, question: "What is the 'box model' in CSS?", options: ["A 3D modeling tool", "A layout paradigm that treats every HTML element as a box", "A JavaScript library", "A color selection tool"], correctAnswer: "A layout paradigm that treats every HTML element as a box", category: "Programming", difficulty: "Medium", language: "CSS"},
+  { id: 21, question: "What is the time complexity of a binary search algorithm?", options: ["O(n)", "O(log n)", "O(n^2)", "O(1)"], correctAnswer: "O(log n)", category: "Programming", difficulty: "Hard", language: ["JavaScript", "Python", "C++"]},
+  { id: 22, question: "What is polymorphism in object-oriented programming?", options: ["A way to store multiple values", "The ability of an object to take on many forms", "A type of variable", "A database concept"], correctAnswer: "The ability of an object to take on many forms", category: "Programming", difficulty: "Hard", language: ["JavaScript", "Python", "C++"] },
+  { id: 23, question: "What is the CAP theorem in distributed systems?", options: ["A theorem about circuit design", "A theorem about cryptography", "A principle stating that it is impossible for a distributed data store to simultaneously provide more than two out of three guarantees: Consistency, Availability, and Partition tolerance", "A fluid dynamics principle"], correctAnswer: "A principle stating that it is impossible for a distributed data store to simultaneously provide more than two out of three guarantees: Consistency, Availability, and Partition tolerance", category: "Programming", difficulty: "Complex" },
   { id: 24, question: "Which artist painted the Mona Lisa?", options: ["Vincent van Gogh", "Pablo Picasso", "Leonardo da Vinci", "Michelangelo"], correctAnswer: "Leonardo da Vinci", category: "General Knowledge", difficulty: "Medium"},
   { id: 25, question: "What is the chemical symbol for gold?", options: ["Ag", "Au", "Gd", "Go"], correctAnswer: "Au", category: "General Knowledge", difficulty: "Medium"},
   { id: 26, question: "Who was the first person to walk on the moon?", options: ["Buzz Aldrin", "Yuri Gagarin", "Michael Collins", "Neil Armstrong"], correctAnswer: "Neil Armstrong", category: "General Knowledge", "difficulty": "Hard"},
   { id: 27, question: "The battle of Waterloo was fought in which modern-day country?", options: ["France", "Germany", "Belgium", "Netherlands"], correctAnswer: "Belgium", category: "General Knowledge", "difficulty": "Hard"},
   { id: 28, question: "What fundamental particle is responsible for carrying the electromagnetic force?", options: ["Gluon", "Photon", "W boson", "Graviton"], correctAnswer: "Photon", category: "General Knowledge", difficulty: "Complex"},
-  { id: 29, question: "What is a 'pointer' in C++?", options: ["A UI element", "A variable that stores the memory address of another variable", "A mathematical function", "A keyword for looping"], correctAnswer: "A variable that stores the memory address of another variable", category: "Programming", difficulty: "Easy" },
-  { id: 30, question: "Which data structure uses LIFO (Last-In, First-Out)?", options: ["Queue", "Stack", "Array", "Linked List"], correctAnswer: "Stack", category: "Programming", difficulty: "Easy" },
-  { id: 31, question: "Which is not a valid color value in CSS?", options: ["#FFF", "rgb(255,255,255)", "color(white)", "white"], correctAnswer: "color(white)", category: "Programming", difficulty: "Easy" },
+  { id: 29, question: "What is a 'pointer' in C++?", options: ["A UI element", "A variable that stores the memory address of another variable", "A mathematical function", "A keyword for looping"], correctAnswer: "A variable that stores the memory address of another variable", category: "Programming", difficulty: "Easy", language: "C++" },
+  { id: 30, question: "Which data structure uses LIFO (Last-In, First-Out)?", options: ["Queue", "Stack", "Array", "Linked List"], correctAnswer: "Stack", category: "Programming", difficulty: "Easy", language: ["JavaScript", "Python", "C++"] },
+  { id: 31, question: "Which is not a valid color value in CSS?", options: ["#FFF", "rgb(255,255,255)", "color(white)", "white"], correctAnswer: "color(white)", category: "Programming", difficulty: "Easy", language: "CSS" },
   { id: 32, question: "What does API stand for?", options: ["Application Programming Interface", "Advanced Program Integration", "Application Process Integration", "Automated Programming Interface"], correctAnswer: "Application Programming Interface", category: "Programming", difficulty: "Medium" },
-  { id: 33, question: "In React, what are props?", options: ["Internal state of a component", "CSS styles", "Inputs to a component, passed from parent to child", "Event handlers"], correctAnswer: "Inputs to a component, passed from parent to child", category: "Programming", difficulty: "Medium" },
-  { id: 34, question: "What is SQL?", options: ["A styling language", "A server-side language", "A markup language", "A language for managing data in relational databases"], correctAnswer: "A language for managing data in relational databases", category: "Programming", difficulty: "Medium" },
+  { id: 33, question: "In React, what are props?", options: ["Internal state of a component", "CSS styles", "Inputs to a component, passed from parent to child", "Event handlers"], correctAnswer: "Inputs to a component, passed from parent to child", category: "Programming", difficulty: "Medium", language: "JavaScript" },
+  { id: 34, question: "What is SQL?", options: ["A styling language", "A server-side language", "A markup language", "A language for managing data in relational databases"], correctAnswer: "A language for managing data in relational databases", category: "Programming", difficulty: "Medium", language: "SQL" },
   { id: 35, question: "What is a 'Docker container'?", options: ["A version control system", "A lightweight, standalone, executable package that includes everything needed to run a piece of software", "A code editor", "A database"], correctAnswer: "A lightweight, standalone, executable package that includes everything needed to run a piece of software", category: "Programming", difficulty: "Hard" },
-  { id: 36, question: "What is 'Big O Notation' used for?", options: ["To describe the performance or complexity of an algorithm", "To write mathematical formulas", "To define variable names", "To debug code"], correctAnswer: "To describe the performance or complexity of an algorithm", category: "Programming", difficulty: "Hard" },
-  { id: 37, question: "What is the main purpose of a 'constructor' in a class?", options: ["To destroy an object", "To create and initialize an object", "To copy an object", "To perform a calculation"], correctAnswer: "To create and initialize an object", category: "Programming", difficulty: "Hard" },
-  { id: 38, question: "Explain the 'SOLID' principles of object-oriented design.", options: ["A set of database normalization rules", "A list of sorting algorithms", "Five design principles intended to make software designs more understandable, flexible, and maintainable", "A guide for writing secure code"], correctAnswer: "Five design principles intended to make software designs more understandable, flexible, and maintainable", category: "Programming", difficulty: "Complex" },
+  { id: 36, question: "What is 'Big O Notation' used for?", options: ["To describe the performance or complexity of an algorithm", "To write mathematical formulas", "To define variable names", "To debug code"], correctAnswer: "To describe the performance or complexity of an algorithm", category: "Programming", difficulty: "Hard", language: ["JavaScript", "Python", "C++"] },
+  { id: 37, question: "What is the main purpose of a 'constructor' in a class?", options: ["To destroy an object", "To create and initialize an object", "To copy an object", "To perform a calculation"], correctAnswer: "To create and initialize an object", category: "Programming", difficulty: "Hard", language: ["C++", "Python", "JavaScript"] },
+  { id: 38, question: "Explain the 'SOLID' principles of object-oriented design.", options: ["A set of database normalization rules", "A list of sorting algorithms", "Five design principles intended to make software designs more understandable, flexible, and maintainable", "A guide for writing secure code"], correctAnswer: "Five design principles intended to make software designs more understandable, flexible, and maintainable", category: "Programming", difficulty: "Complex", language: ["C++", "Python", "JavaScript"] },
   { id: 39, question: "What are 'microservices architecture'?", options: ["A way to build small, independent UI components", "An architectural style that structures an application as a collection of loosely coupled services", "A design pattern for mobile apps", "A method for writing single-file applications"], correctAnswer: "An architectural style that structures an application as a collection of loosely coupled services", category: "Programming", difficulty: "Complex" },
   { id: 40, question: "What is 'quantum computing'?", options: ["A faster type of traditional computer", "A type of computing that uses the principles of quantum mechanics, like superposition and entanglement", "A theoretical concept that is not yet possible", "A type of cloud computing"], correctAnswer: "A type of computing that uses the principles of quantum mechanics, like superposition and entanglement", category: "Programming", difficulty: "Complex" },
   { id: 41, question: "What is the largest desert in the world?", options: ["Sahara Desert", "Arabian Desert", "Gobi Desert", "Antarctic Polar Desert"], correctAnswer: "Antarctic Polar Desert", category: "General Knowledge", difficulty: "Easy" },
@@ -203,7 +212,7 @@ export const questions: Question[] = [
   { id: 50, question: "Explain the significance of the 'Enigma Machine' in World War II.", options: ["It was a powerful tank", "It was a cipher device used by the Germans, and its code being broken was a major turning point in the war", "It was a long-range bomber", "It was a type of radar"], correctAnswer: "It was a cipher device used by the Germans, and its code being broken was a major turning point in the war", category: "General Knowledge", difficulty: "Complex" },
   { id: 51, question: "What is the 'Higgs boson'?", options: ["A type of star", "A newly discovered planet", "An elementary particle in the Standard Model of particle physics", "A unit of energy"], correctAnswer: "An elementary particle in the Standard Model of particle physics", category: "General Knowledge", difficulty: "Complex" },
   { id: 52, question: "What principle states that the entropy of an isolated system always increases?", options: ["The First Law of Thermodynamics", "The Second Law of Thermodynamics", "The Third Law of Thermodynamics", "The Law of Conservation of Energy"], correctAnswer: "The Second Law of Thermodynamics", category: "General Knowledge", difficulty: "Complex" },
-  { id: 53, question: "What is the loop `for...in` used for in Javascript?", options: ["Iterating over the properties of an object", "Iterating over the elements of an array", "Creating an infinite loop", "Conditional branching"], correctAnswer: "Iterating over the properties of an object", category: "Programming", difficulty: "Medium" },
-  { id: 54, question: "What is 'middleware' in the context of Express.js?", options: ["A database", "A templating engine", "Functions that have access to the request and response objects, and the next middleware function in the application’s request-response cycle", "A front-end framework"], correctAnswer: "Functions that have access to the request and response objects, and the next middleware function in the application’s request-response cycle", category: "Programming", difficulty: "Hard" },
+  { id: 53, question: "What is the loop `for...in` used for in Javascript?", options: ["Iterating over the properties of an object", "Iterating over the elements of an array", "Creating an infinite loop", "Conditional branching"], correctAnswer: "Iterating over the properties of an object", category: "Programming", difficulty: "Medium", language: "JavaScript" },
+  { id: 54, question: "What is 'middleware' in the context of Express.js?", options: ["A database", "A templating engine", "Functions that have access to the request and response objects, and the next middleware function in the application’s request-response cycle", "A front-end framework"], correctAnswer: "Functions that have access to the request and response objects, and the next middleware function in the application’s request-response cycle", category: "Programming", difficulty: "Hard", language: "JavaScript" },
   { id: 55, question: "What is the main difference between a 'process' and a 'thread'?", options: ["They are the same", "A process is a program in execution, while a thread is a unit of execution within a process", "A thread is a program in execution, while a process is a unit of execution", "Processes are for frontend, threads are for backend"], correctAnswer: "A process is a program in execution, while a thread is a unit of execution within a process", category: "Programming", difficulty: "Complex" }
 ];

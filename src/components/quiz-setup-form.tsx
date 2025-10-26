@@ -9,11 +9,13 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useUser } from '@/firebase/auth/use-user';
 
 const quizSetupSchema = z.object({
   category: z.enum(['Programming', 'General Knowledge'], {
     required_error: 'You need to select a category.',
   }),
+  language: z.string().optional(),
   difficulty: z.enum(['Easy', 'Medium', 'Hard', 'Complex'], {
     required_error: 'You need to select a difficulty level.',
   }),
@@ -25,6 +27,8 @@ const quizSetupSchema = z.object({
 
 export function QuizSetupForm() {
   const router = useRouter();
+  const user = useUser();
+
   const form = useForm<z.infer<typeof quizSetupSchema>>({
     resolver: zodResolver(quizSetupSchema),
     defaultValues: {
@@ -32,13 +36,26 @@ export function QuizSetupForm() {
       difficulty: 'Easy',
       type: 'questions',
       limit: '5',
+      language: 'JavaScript'
     },
   });
 
   const quizType = form.watch('type');
+  const category = form.watch('category');
 
   function onSubmit(data: z.infer<typeof quizSetupSchema>) {
-    const params = new URLSearchParams(data);
+    if (!user) {
+        router.push('/login');
+        return;
+    }
+    const params = new URLSearchParams();
+    params.set('category', data.category);
+    params.set('difficulty', data.difficulty);
+    params.set('type', data.type);
+    params.set('limit', data.limit);
+    if (data.category === 'Programming' && data.language) {
+      params.set('language', data.language);
+    }
     router.push(`/quiz?${params.toString()}`);
   }
 
@@ -95,6 +112,33 @@ export function QuizSetupForm() {
             )}
           />
         </div>
+         {category === 'Programming' && (
+          <FormField
+            control={form.control}
+            name="language"
+            render={({ field }) => (
+              <FormItem className="space-y-3">
+                <FormLabel className="font-semibold text-lg">Language</FormLabel>
+                 <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a language" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="JavaScript">JavaScript</SelectItem>
+                    <SelectItem value="Python">Python</SelectItem>
+                    <SelectItem value="HTML">HTML</SelectItem>
+                    <SelectItem value="CSS">CSS</SelectItem>
+                    <SelectItem value="C++">C++</SelectItem>
+                    <SelectItem value="SQL">SQL</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
           <FormField
             control={form.control}

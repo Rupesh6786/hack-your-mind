@@ -1,44 +1,45 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { LogOut, BarChart2, CheckSquare, BrainCircuit } from 'lucide-react';
+import { useUser } from '@/firebase/auth/use-user';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 export default function ProfilePage() {
   const router = useRouter();
-  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+  const user = useUser();
+  const auth = useAuth();
 
-  useEffect(() => {
-    const loggedInUser = sessionStorage.getItem('hackyourmind_user');
-    if (loggedInUser) {
-      setUser(JSON.parse(loggedInUser));
-    } else {
-      router.push('/login');
-    }
-  }, [router]);
-
-  const handleLogout = () => {
-    sessionStorage.removeItem('hackyourmind_user');
-    setUser(null);
+  const handleLogout = async () => {
+    if (!auth) return;
+    await signOut(auth);
     router.push('/');
   };
 
-  if (!user) {
+  if (user === null) {
+     // router.push('/login'); // This causes a redirect loop
     return <div className="text-center p-10">Loading profile...</div>;
   }
+  
+  if (user === undefined) {
+    router.push('/login');
+    return <div className="text-center p-10">Redirecting to login...</div>
+  }
+
 
   return (
     <div className="flex justify-center items-center min-h-[calc(100vh-12rem)]">
       <Card className="w-full max-w-2xl shadow-2xl">
         <CardHeader className="items-center text-center">
           <Avatar className="h-24 w-24 mb-4 border-4 border-primary">
-            <AvatarImage src={`https://avatar.vercel.sh/${user.email}.png`} alt={user.name} />
-            <AvatarFallback className="text-3xl">{user.name.charAt(0).toUpperCase()}</AvatarFallback>
+            <AvatarImage src={user.photoURL ?? `https://avatar.vercel.sh/${user.email}.png`} alt={user.displayName ?? ""} />
+            <AvatarFallback className="text-3xl">{user.displayName?.charAt(0).toUpperCase() ?? user.email?.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
-          <CardTitle className="text-3xl font-bold">{user.name}</CardTitle>
+          <CardTitle className="text-3xl font-bold">{user.displayName}</CardTitle>
           <CardDescription>{user.email}</CardDescription>
         </CardHeader>
         <CardContent>

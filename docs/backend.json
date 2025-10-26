@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Represents a user's profile in the application.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The user's unique ID from Firebase Authentication."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The user's email address."
+        }
+      },
+      "required": ["uid", "email"]
+    },
+    "QuizResult": {
+      "title": "Quiz Result",
+      "description": "Stores the result of a single quiz taken by a user.",
+      "type": "object",
+      "properties": {
+        "score": {
+          "type": "number",
+          "description": "The number of correct answers."
+        },
+        "total": {
+          "type": "number",
+          "description": "The total number of questions in the quiz."
+        },
+        "accuracy": {
+            "type": "number",
+            "description": "The percentage of correct answers."
+        },
+        "time": {
+            "type": "number",
+            "description": "The time taken to complete the quiz in seconds."
+        },
+        "category": {
+            "type": "string",
+            "description": "The category of the quiz taken."
+        },
+        "difficulty": {
+            "type": "string",
+            "description": "The difficulty of the quiz taken."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp when the quiz was completed."
+        }
+      },
+      "required": ["score", "total", "accuracy", "category", "difficulty", "createdAt"]
+    }
+  },
+  "auth": {
+    "providers": ["email-password"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores public information about a user."
+    },
+    "/users/{userId}/quizResults/{resultId}": {
+        "schema": {
+            "$ref": "#/entities/QuizResult"
+        },
+        "description": "A subcollection storing the quiz results for a specific user."
+    }
+  }
+}

@@ -7,9 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Mail, Lock, User } from 'lucide-react';
+import { Mail, Lock, User, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useAuth, useFirestore } from '@/firebase';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
 
 const registerSchema = z.object({
   username: z.string().min(3, { message: 'Username must be at least 3 characters.' }),
@@ -17,31 +22,48 @@ const registerSchema = z.object({
   password: z.string().min(8, { message: 'Password must be at least 8 characters.' }),
 });
 
-// Mock authentication hook
-const useMockAuth = () => {
-    const router = useRouter();
-    const login = (email: string) => {
-        const mockUser = { name: email.split('@')[0], email };
-        sessionStorage.setItem('hackyourmind_user', JSON.stringify(mockUser));
-        router.push('/profile');
-    };
-    return { login };
-};
-
 
 export default function RegisterPage() {
-  const { login } = useMockAuth();
+  const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
     defaultValues: { username: '', email: '', password: '' },
   });
 
-  function onSubmit(data: z.infer<typeof registerSchema>) {
-    // In a real app, you'd call your auth provider to register the user.
-    // For this mock, we'll just log them in.
-    login(data.email);
+  async function onSubmit(data: z.infer<typeof registerSchema>) {
+    if (!auth || !firestore) return;
+    setIsLoading(true);
+
+    try {
+        const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+        const user = userCredential.user;
+
+        await updateProfile(user, {
+            displayName: data.username
+        });
+
+        await setDoc(doc(firestore, "users", user.uid), {
+            uid: user.uid,
+            displayName: data.username,
+            email: user.email,
+        });
+
+        router.push('/profile');
+
+    } catch (error: any) {
+         toast({
+            variant: 'destructive',
+            title: 'Registration Failed',
+            description: error.message,
+        });
+    } finally {
+        setIsLoading(false);
+    }
   }
 
   return (
@@ -102,7 +124,8 @@ export default function RegisterPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" size="lg">
+              <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" size="lg" disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Register
               </Button>
             </form>

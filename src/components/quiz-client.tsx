@@ -9,10 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { AlertCircle, CheckCircle, Clock, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useUser } from '@/firebase/auth/use-user';
 
 export function QuizClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const user = useUser();
 
   const [quizQuestions, setQuizQuestions] = useState<Question[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -23,20 +25,31 @@ export function QuizClient() {
 
   const quizParams = useMemo(() => ({
     category: searchParams.get('category') as Category,
-    difficulty: searchParams.get('difficulty') as Difficulty,
+    difficulty: search_params.get('difficulty') as Difficulty,
     type: searchParams.get('type'),
     limit: parseInt(searchParams.get('limit') || '5', 10),
+    language: searchParams.get('language'),
   }), [searchParams]);
 
   useEffect(() => {
+    if(user === undefined) {
+        router.push('/login');
+        return;
+    }
+
     const filteredQuestions = allQuestions
-      .filter((q) => q.category === quizParams.category && q.difficulty === quizParams.difficulty)
+      .filter((q) => {
+        const categoryMatch = q.category === quizParams.category;
+        const difficultyMatch = q.difficulty === quizParams.difficulty;
+        const languageMatch = quizParams.category !== 'Programming' || !quizParams.language || (q.language && q.language.includes(quizParams.language));
+        return categoryMatch && difficultyMatch && languageMatch;
+      })
       .sort(() => 0.5 - Math.random())
       .slice(0, quizParams.type === 'questions' ? quizParams.limit : 100); // Limit for time mode can be larger
 
     if (filteredQuestions.length === 0) {
-      // Handle case with no questions
-      router.push('/');
+      // Small timeout to prevent flashing of no-questions page
+      setTimeout(() => router.push('/'), 1000);
       return;
     }
 
@@ -44,11 +57,18 @@ export function QuizClient() {
     if (quizParams.type === 'time' && quizParams.limit !== 'endless') {
       setTimeLeft(quizParams.limit * 60);
     }
-  }, [quizParams, router]);
+  }, [quizParams, router, user]);
 
   const endQuiz = useCallback(() => {
     const timeTaken = quizParams.type === 'time' && quizParams.limit !== null && timeLeft !== null ? (quizParams.limit * 60) - timeLeft : 0;
-    router.push(`/results?score=${score}&total=${quizQuestions.length}&time=${timeTaken}`);
+    const params = new URLSearchParams({
+        score: score.toString(),
+        total: quizQuestions.length.toString(),
+        time: timeTaken.toString(),
+        category: quizParams.category,
+        difficulty: quizParams.difficulty,
+    });
+    router.push(`/results?${params.toString()}`);
   }, [score, quizQuestions.length, router, timeLeft, quizParams]);
 
   useEffect(() => {

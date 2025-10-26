@@ -1,5 +1,6 @@
 export type Difficulty = 'Easy' | 'Medium' | 'Hard' | 'Complex';
 export type Category = 'Programming' | 'General Knowledge';
+export type Language = 'JavaScript' | 'Python' | 'HTML' | 'CSS' | 'C++' | 'SQL';
 
 export interface Question {
   id: number;
@@ -8,4 +9,5 @@ export interface Question {
   correctAnswer: string;
   category: Category;
   difficulty: Difficulty;
+  language?: Language | Language[];
 }

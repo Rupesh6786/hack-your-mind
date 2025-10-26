@@ -5,16 +5,46 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Button } from '@/components/ui/button';
 import { Award, BarChart, Check, Clock, RotateCcw } from 'lucide-react';
 import { ScoreChart } from './score-chart';
+import { useUser } from '@/firebase/auth/use-user';
+import { useFirestore } from '@/firebase';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { useEffect } from 'react';
 
 export function ResultsClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const user = useUser();
+  const firestore = useFirestore();
 
   const score = parseInt(searchParams.get('score') || '0');
   const total = parseInt(searchParams.get('total') || '0');
   const time = parseInt(searchParams.get('time') || '0');
+  const category = searchParams.get('category') || 'Unknown';
+  const difficulty = searchParams.get('difficulty') || 'Unknown';
 
   const accuracy = total > 0 ? (score / total) * 100 : 0;
+
+  useEffect(() => {
+    if (user && firestore && total > 0) {
+      const saveResult = async () => {
+        try {
+          await addDoc(collection(firestore, 'users', user.uid, 'quizResults'), {
+            score,
+            total,
+            accuracy,
+            time,
+            category,
+            difficulty,
+            createdAt: serverTimestamp(),
+          });
+        } catch (error) {
+          console.error("Error saving quiz result: ", error);
+        }
+      };
+      saveResult();
+    }
+  }, [user, firestore, score, total, accuracy, time, category, difficulty]);
+
 
   const formatTime = (seconds: number) => {
     if (seconds === 0) return "N/A"
